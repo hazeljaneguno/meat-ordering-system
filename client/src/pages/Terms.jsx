@@ -525,7 +525,7 @@ export default function Terms() {
                         please contact Fresh Meat Shop.
                     </p>
 
-                    <a href="mailto:gunohazel jane19@gmail.com"
+                    <a href="mailto:gunohazeljane19@gmail.com"
                         onClick={event => {
                             event.preventDefault();
 
