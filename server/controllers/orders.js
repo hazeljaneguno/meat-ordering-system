@@ -10,7 +10,6 @@ import Schedule from "../models/Schedule.js";
 import Order from "../models/Order.js";
 import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
-
 import User from "../models/User.js";
 
 import {
@@ -18,6 +17,8 @@ import {
     paymentDueDate,
     formatDate
 } from "../services/deliverySchedule.js";
+
+
 /* =========================================
    DELIVERY STATUS
 ========================================= */
@@ -64,6 +65,30 @@ const messages = {
 
 
 /* =========================================
+   PAYMENT UTILITIES
+========================================= */
+
+function cents(value) {
+
+    return Math.round(Number(value) * 100);
+
+}
+
+
+function money(value) {
+
+    return new Intl.NumberFormat("en-PH", {
+
+        style: "currency",
+
+        currency: "PHP"
+
+    }).format(value);
+
+}
+
+
+/* =========================================
    SEND PUSH NOTIFICATION
 ========================================= */
 
@@ -91,15 +116,20 @@ async function sendPushNotification(userId, message) {
                         },
 
                         JSON.stringify({
+
                             title: "Fresh Meat Shop",
+
                             body: message
-                        })
+
+                        }),
+
+                        {
+                            timeout: 10000
+                        }
 
                     );
 
                 } catch (error) {
-
-                    // Remove expired subscriptions
 
                     if ([404, 410].includes(error.statusCode)) {
 
@@ -133,14 +163,204 @@ async function sendPushNotification(userId, message) {
 
 
 /* =========================================
+   CONFIRM DELIVERY AND PAYMENT
+========================================= */
+
+function confirmDelivery(order, body, adminId) {
+
+    const confirmation = body.paymentConfirmation;
+
+
+    /* VALIDATE PAYMENT CONFIRMATION */
+
+    if (!["paid", "cod", "credit"].includes(confirmation)) {
+
+        fail(
+            "Confirm whether the customer has paid or will pay later.",
+            400
+        );
+
+    }
+
+
+    /* VALIDATE EXISTING PAYMENT RECORD */
+
+    const totalCents = cents(order.total);
+
+    const paidCents = cents(order.amountPaid || 0);
+
+    if (
+        !Number.isSafeInteger(totalCents) ||
+        !Number.isSafeInteger(paidCents) ||
+        totalCents < 0 ||
+        paidCents < 0 ||
+        paidCents > totalCents
+    ) {
+
+        fail("Invalid existing payment record", 409);
+
+    }
+
+
+    const now = new Date();
+
+    const remainingCents = totalCents - paidCents;
+
+
+    /* RECORD ACTUAL DELIVERY DATE */
+
+    order.deliveredAt = now;
+
+
+    /* =====================================
+       CUSTOMER HAS FULLY PAID
+    ===================================== */
+
+    if (confirmation === "paid") {
+
+        if (remainingCents > 0) {
+
+            order.paymentHistory.push({
+
+                amount: remainingCents / 100,
+
+                receivedAt: now,
+
+                receivedBy: adminId,
+
+                note: "Payment confirmed upon delivery"
+
+            });
+
+        }
+
+        order.amountPaid = totalCents / 100;
+
+        order.paymentStatus = "Paid";
+
+        order.paidAt = order.paidAt || now;
+
+        order.paymentMethod =
+            order.paymentMethod || "cod";
+
+        order.paymentDueDate = paymentDueDate(
+
+            now,
+
+            order.paymentMethod
+
+        );
+
+        return (
+
+            "Your order has been successfully delivered. " +
+
+            `Your payment of ${money(order.total)} ` +
+
+            "is fully settled. Thank you for ordering!"
+
+        );
+
+    }
+
+
+    /* =====================================
+       CUSTOMER ALREADY FULLY PAID
+    ===================================== */
+
+    if (remainingCents <= 0) {
+
+        fail(
+            "This order is already fully paid. Select Fully paid.",
+            409
+        );
+
+    }
+
+
+    /* =====================================
+       CUSTOMER HAS NOT FULLY PAID
+    ===================================== */
+
+    order.paymentMethod = confirmation;
+
+    order.creditApproved =
+        confirmation === "credit";
+
+    order.paymentStatus =
+        paidCents > 0
+            ? "Partially paid"
+            : "Unpaid";
+
+    order.paidAt = null;
+
+
+    /* CALCULATE PAYMENT DEADLINE */
+
+    order.paymentDueDate = paymentDueDate(
+
+        now,
+
+        order.paymentMethod
+
+    );
+
+
+    /* RESET SCHEDULED REMINDER HISTORY */
+
+    order.sentReminders = [];
+
+    order.lastReminderAt = null;
+
+
+    /* GENERATE CUSTOMER NOTIFICATION */
+
+    const balance = remainingCents / 100;
+
+    const dueDate = formatDate(
+        order.paymentDueDate
+    );
+
+    if (confirmation === "credit") {
+
+        return (
+
+            "Your order has been successfully delivered. " +
+
+            `Outstanding balance: ${money(balance)}. ` +
+
+            "Your one-week payment arrangement has been approved. " +
+
+            `Payment due: ${dueDate}. ` +
+
+            "Please prepare your payment before the deadline."
+
+        );
+
+    }
+
+    return (
+
+        "Your order has been successfully delivered. " +
+
+        `Outstanding balance: ${money(balance)}. ` +
+
+        `Your payment is due today, ${dueDate}.`
+
+    );
+
+}
+
+
+/* =========================================
    REGISTER ORDER ROUTES
 ========================================= */
 
 export default function register(app) {
 
-    /* ====================================
+    /* =====================================
        CUSTOMER: PLACE ORDER
-    ==================================== */
+    ===================================== */
 
     app.post(
 
@@ -153,9 +373,9 @@ export default function register(app) {
             const body = req.body || {};
 
 
-            // Prevent admin accounts from placing orders
+            /* REQUIRE CUSTOMER ACCOUNT */
 
-            if (req.user.role === "admin") {
+            if (req.user.role !== "customer") {
 
                 fail("Customer account required", 403);
 
@@ -177,11 +397,12 @@ export default function register(app) {
 
             /* VALIDATE CONTACT NUMBER */
 
-            const phone = typeof body.phone === "string"
+            const phone =
+                typeof body.phone === "string"
 
-                ? body.phone.replace(/[\s-]/g, "")
+                    ? body.phone.replace(/[\s-]/g, "")
 
-                : "";
+                    : "";
 
             if (!/^(09\d{9}|\+639\d{9})$/.test(phone)) {
 
@@ -190,7 +411,7 @@ export default function register(app) {
             }
 
 
-            /* VALIDATE DELIVERY LOCATION */
+            /* VALIDATE DELIVERY AREA */
 
             if (!mongoose.isValidObjectId(body.schedule)) {
 
@@ -240,10 +461,14 @@ export default function register(app) {
 
                 }
 
-                const id = String(item.product).toLowerCase();
+                const id = String(
+                    item.product
+                ).toLowerCase();
 
                 const combinedQuantity =
+
                     (requestedProducts.get(id) || 0) +
+
                     quantity;
 
                 if (combinedQuantity > 1000) {
@@ -253,8 +478,11 @@ export default function register(app) {
                 }
 
                 requestedProducts.set(
+
                     id,
+
                     combinedQuantity
+
                 );
 
             }
@@ -412,13 +640,29 @@ export default function register(app) {
                         /* CALCULATE ORDER TOTAL */
 
                         totalCents += Math.round(
+
                             price * quantity * 100
+
                         );
 
                     }
 
 
-                    /* CREATE ORDER */
+                    /* VALIDATE FINAL TOTAL */
+
+                    if (
+                        !Number.isSafeInteger(totalCents) ||
+                        totalCents <= 0
+                    ) {
+
+                        fail("Invalid order total");
+
+                    }
+
+
+                    /* =================================
+                       CREATE ORDER
+                    ================================= */
 
                     [order] = await Order.create(
 
@@ -443,45 +687,88 @@ export default function register(app) {
 
                             total: totalCents / 100,
 
-                            status: "Pending"
+
+                            /* DELIVERY INFORMATION */
+
+                            status: "Pending",
+
+                            deliveredAt: null,
+
+
+                            /* PAYMENT INFORMATION */
+
+                            paymentMethod: "cod",
+
+                            paymentStatus: "Unpaid",
+
+                            creditApproved: false,
+
+                            amountPaid: 0,
+
+                            paymentDueDate: null,
+
+                            paidAt: null,
+
+                            paymentHistory: [],
+
+                            sentReminders: [],
+
+                            lastReminderAt: null
 
                         }],
 
                         { session }
 
                     );
-                    /* SAVE CUSTOMER DELIVERY INFORMATION */
 
-const savedCustomer = await User.updateOne(
 
-    {
-        _id: req.user.id,
-        role: "customer"
-    },
+                    /* =================================
+                       SAVE CUSTOMER DELIVERY DETAILS
+                    ================================= */
 
-    {
-        $set: {
-            delivery: {
-                phone,
-                address: body.address.trim(),
-                schedule: schedule._id,
-                updatedAt: new Date()
-            }
-        }
-    },
+                    const savedCustomer = await User.updateOne(
 
-    {
-        session,
-        runValidators: true
-    }
+                        {
+                            _id: req.user.id,
 
-);
+                            role: "customer"
+                        },
 
-if (savedCustomer.matchedCount !== 1) {
+                        {
+                            $set: {
 
-    fail("Customer account not found", 404);
+                                delivery: {
 
-}
+                                    phone,
+
+                                    address: body.address.trim(),
+
+                                    schedule: schedule._id,
+
+                                    updatedAt: new Date()
+
+                                }
+
+                            }
+                        },
+
+                        {
+                            session,
+
+                            runValidators: true
+                        }
+
+                    );
+
+                    if (savedCustomer.matchedCount !== 1) {
+
+                        fail(
+                            "Customer account not found",
+                            404
+                        );
+
+                    }
+
 
                     /* CREATE CUSTOMER NOTIFICATION */
 
@@ -510,16 +797,16 @@ if (savedCustomer.matchedCount !== 1) {
 
             /* RETURN SUCCESSFUL ORDER */
 
-            res.json(order);
+            res.status(201).json(order);
 
         })
 
     );
 
 
-    /* ====================================
+    /* =====================================
        CUSTOMER: VIEW OWN ORDERS
-    ==================================== */
+    ===================================== */
 
     app.get(
 
@@ -542,9 +829,9 @@ if (savedCustomer.matchedCount !== 1) {
     );
 
 
-    /* ====================================
+    /* =====================================
        ADMIN: VIEW ALL ORDERS
-    ==================================== */
+    ===================================== */
 
     app.get(
 
@@ -567,9 +854,9 @@ if (savedCustomer.matchedCount !== 1) {
     );
 
 
-    /* ====================================
+    /* =====================================
        ADMIN: UPDATE DELIVERY STATUS
-    ==================================== */
+    ===================================== */
 
     app.patch(
 
@@ -581,14 +868,16 @@ if (savedCustomer.matchedCount !== 1) {
 
         wrap(async (req, res) => {
 
-            const status = req.body?.status;
+            const body = req.body || {};
+
+            const status = body.status;
 
 
             /* VALIDATE ORDER ID */
 
             if (!mongoose.isValidObjectId(req.params.id)) {
 
-                fail("Invalid order ID");
+                fail("Invalid order ID", 400);
 
             }
 
@@ -597,87 +886,101 @@ if (savedCustomer.matchedCount !== 1) {
 
             if (!stages.includes(status)) {
 
-                fail("Invalid delivery status");
+                fail("Invalid delivery status", 400);
 
             }
 
-
-            /* FIND CUSTOMER ORDER */
-
-            const order = await Order.findById(
-                req.params.id
-            );
-
-            if (!order) {
-
-                fail("Order not found", 404);
-
-            }
-
-
-            /* CHECK NEXT DELIVERY STATUS */
-
-            const currentIndex = stages.indexOf(
-                order.status
-            );
-
-            const nextIndex = stages.indexOf(status);
-
-            if (
-                currentIndex < 0 ||
-                nextIndex !== currentIndex + 1
-            ) {
-
-                fail("Select the next delivery status");
-
-            }
-
-
-            const message = messages[status];
 
             let updatedOrder;
 
+            let notificationMessage;
 
-            /* UPDATE ORDER AND NOTIFICATION */
+
+            /* =================================
+               UPDATE DELIVERY AND PAYMENT
+            ================================= */
 
             await mongoose.connection.transaction(
 
                 async session => {
 
-                    updatedOrder =
-                        await Order.findOneAndUpdate(
+                    /* FIND CURRENT ORDER */
 
-                            {
-                                _id: order._id,
+                    const order = await Order.findById(
 
-                                status: order.status
-                            },
+                        req.params.id
 
-                            {
-                                $set: {
-                                    status
-                                }
-                            },
+                    ).session(session);
 
-                            {
-                                new: true,
+                    if (!order) {
 
-                                session
-                            }
+                        fail("Order not found", 404);
 
-                        );
+                    }
 
-                    if (!updatedOrder) {
+
+                    /* CHECK NEXT DELIVERY STATUS */
+
+                    const currentIndex = stages.indexOf(
+
+                        order.status
+
+                    );
+
+                    const nextIndex = stages.indexOf(status);
+
+                    if (
+                        currentIndex < 0 ||
+                        nextIndex !== currentIndex + 1
+                    ) {
 
                         fail(
-                            "Order changed. Please refresh.",
+                            "Select the next delivery status",
                             409
                         );
 
                     }
 
 
-                    /* SAVE NOTIFICATION IN MONGODB */
+                    /* DEFAULT DELIVERY MESSAGE */
+
+                    notificationMessage = messages[status];
+
+
+                    /* =================================
+                       FINAL DELIVERY CONFIRMATION
+                    ================================= */
+
+                    if (status === "Delivered") {
+
+                        notificationMessage = confirmDelivery(
+
+                            order,
+
+                            body,
+
+                            req.user.id
+
+                        );
+
+                    }
+
+
+                    /* UPDATE DELIVERY STATUS */
+
+                    order.status = status;
+
+
+                    /* SAVE DELIVERY AND PAYMENT TOGETHER */
+
+                    updatedOrder = await order.save({
+
+                        session
+
+                    });
+
+
+                    /* SAVE CUSTOMER NOTIFICATION */
 
                     await Notification.create(
 
@@ -685,7 +988,7 @@ if (savedCustomer.matchedCount !== 1) {
 
                             user: order.user,
 
-                            message
+                            message: notificationMessage
 
                         }],
 
@@ -698,13 +1001,15 @@ if (savedCustomer.matchedCount !== 1) {
             );
 
 
-            /* SEND CUSTOMER PHONE NOTIFICATION */
+            /* =================================
+               AUTOMATIC PHONE NOTIFICATION
+            ================================= */
 
             await sendPushNotification(
 
-                order.user,
+                updatedOrder.user,
 
-                message
+                notificationMessage
 
             );
 

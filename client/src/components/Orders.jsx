@@ -8,6 +8,7 @@ import {
 } from "../utils/constants";
 
 import "../styles/orders.css";
+import "../styles/order-payments.css";
 
 
 /* ========================================
@@ -27,6 +28,22 @@ export default function Orders({
     const [updating, setUpdating] = useState(null);
 
     const [expanded, setExpanded] = useState({});
+    const [filter, setFilter] = useState("All");
+    const [delivery, setDelivery] = useState(null);
+    const [choice, setChoice] = useState("");
+    const balance = o => Math.max(0, Math.round(Number(o.total)*100) - Math.round(Number(o.amountPaid || 0)*100))/100;
+    const verified = o => ["Unpaid", "Partially paid", "Overdue", "Paid"].includes(o.paymentStatus);
+    const unpaid = o => o.status === "Delivered" && verified(o) && balance(o)>0;
+    const overdue = o => unpaid(o) && o.paymentDueDate && new Date(o.paymentDueDate).getTime()<Date.now();
+    const visible = orders.filter(o => filter === "All" || (filter === "Unpaid" && unpaid(o)) || (filter === "Overdue" && overdue(o)) || (filter === "Paid" && o.paymentStatus === "Paid") || (filter === "Unverified" && !verified(o)));
+    async function paymentAction(order, body, reminder = false) {
+        if (!admin || updating) return;
+        setUpdating(order._id);
+        try { await run(async () => {
+            await api(`/admin/orders/${order._id}/${reminder ? "reminder" : "payment"}`, reminder ? "POST" : "PATCH", body);
+            await refresh();
+        }); } finally { setUpdating(null); }
+    }
 
 
     /* ========================================
@@ -50,7 +67,7 @@ export default function Orders({
        UPDATE DELIVERY STATUS
     ======================================== */
 
-    async function updateStatus(order) {
+    async function updateStatus(order, confirmation) {
 
         if (!admin || updating) return;
 
@@ -67,6 +84,9 @@ export default function Orders({
 
         const nextStatus = stages[currentIndex + 1];
 
+        if (nextStatus === "Delivered" && !confirmation) {
+            setDelivery(order._id); setChoice(""); return;
+        }
         const confirmed = window.confirm(
             `Update ${order.name}'s order to "${nextStatus}"?`
         );
@@ -86,11 +106,12 @@ export default function Orders({
                     "PATCH",
 
                     {
-                        status: nextStatus
+                        status: nextStatus, ...(confirmation ? { paymentConfirmation: confirmation } : {})
                     }
 
                 );
 
+                setDelivery(null);
                 await refresh();
 
             });
@@ -204,9 +225,14 @@ export default function Orders({
 
             {/* ORDER LIST */}
 
+            <div className="order-payment-filters">
+                { ["All", "Unpaid", "Overdue", "Paid", "Unverified"].map(f => <button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>) }
+            </div>
+            {admin && <p>Outstanding delivered balance: <strong>{money(orders.filter(unpaid).reduce((n,o)=>n+balance(o),0))}</strong></p>}
+            {!visible.length && orders.length>0 && <p>No matching orders.</p>}
             <div className="orders-list">
 
-                {orders.map(order => {
+                {visible.map(order => {
 
                     const currentIndex = stages.indexOf(
                         order.status
@@ -440,9 +466,28 @@ export default function Orders({
                             </div>
 
 
+                            <section className="order-payment-panel">
+                                <h4>Payment information</h4>
+                                <div className="order-payment-row"><span>Status</span><strong>{overdue(order) ? "Overdue" : order.paymentStatus || "Unverified"}</strong></div>
+                                <div className="order-payment-row"><span>Amount received</span><strong>{verified(order) ? money(order.amountPaid || 0) : "Not verified"}</strong></div>
+                                <div className="order-payment-row"><span>Remaining balance</span><strong>{verified(order) ? money(balance(order)) : "Not verified"}</strong></div>
+                                <div className="order-payment-row"><span>Payment terms</span><strong>{order.creditApproved && order.paymentMethod === "credit" ? "Pay after one week" : "Cash on delivery"}</strong></div>
+                                {order.paymentDueDate && <div className="order-payment-row"><span>Due date</span><strong>{new Date(order.paymentDueDate).toLocaleDateString("en-PH", {timeZone:"Asia/Manila", dateStyle:"medium"})}</strong></div>}
+                                {admin && order.status === "Delivered" && order.paymentStatus !== "Paid" && <div className="order-payment-actions">
+                                    <button type="button" disabled={updating!==null} onClick={()=>{if(window.confirm("Confirm the full remaining payment was received?")) paymentAction(order,{paymentStatus:"Paid"});}}>Mark fully paid</button>
+                                    {unpaid(order) && <button type="button" disabled={updating!==null} onClick={()=>{const value=window.prompt("Actual cash received (PHP)"); if(value===null)return; const amount=Number(value); if(Number.isFinite(amount)&&amount>0&&amount<=balance(order)) paymentAction(order,{amount}); else window.alert("Enter a valid payment amount.");}}>Record partial payment</button>}
+                                    {unpaid(order) && order.paymentDueDate && <button type="button" disabled={updating!==null} onClick={()=>paymentAction(order,{},true)}>Send reminder</button>}
+                                </div>}
+                            </section>
+                            {admin && nextStatus === "Delivered" && delivery === order._id && <section className="order-payment-panel">
+                                <h4>Confirm delivery and payment</h4>
+                                <p>Choose the actual payment received before completing delivery.</p>
+                                {[["paid","Fully paid"],["cod","Unpaid balance — due today"],["credit","Unpaid balance — pay after one week"]].filter(([v])=>v==="paid" || order.paymentStatus!=="Paid").map(([v,label])=><label className="order-payment-choice" key={v}><input type="radio" name={`payment-${order._id}`} checked={choice===v} onChange={()=>setChoice(v)} disabled={updating!==null}/>{label}</label>)}
+                                <div className="order-payment-actions"><button type="button" disabled={updating!==null} onClick={()=>setDelivery(null)}>Cancel</button><button type="button" disabled={!choice || updating!==null} onClick={()=>updateStatus(order,choice)}>Confirm delivery</button></div>
+                            </section>}
                             {/* ADMIN DELIVERY CONTROL */}
 
-                            {admin && nextStatus && (
+                            {admin && nextStatus && delivery !== order._id && (
 
                                 <div className="order-actions">
 

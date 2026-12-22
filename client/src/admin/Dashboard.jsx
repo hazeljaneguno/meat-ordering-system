@@ -62,7 +62,11 @@ export default function Dashboard({
             0
         );
 
+        const verified = orders.filter(o => ["Unpaid", "Partially paid", "Overdue", "Paid"].includes(o.paymentStatus));
+        const collected = verified.reduce((n,o)=>n+Math.round(Number(o.amountPaid || 0)*100),0)/100;
+        const outstanding = verified.filter(o=>o.status === "Delivered" && o.paymentStatus !== "Paid").reduce((n,o)=>n+Math.max(0,Math.round(Number(o.total)*100)-Math.round(Number(o.amountPaid||0)*100)),0)/100;
         return {
+            collected, outstanding,
 
             availableProducts,
             removedProducts,
@@ -82,9 +86,11 @@ export default function Dashboard({
     ==================================== */
 
     const cards = [
+        {title:"Recorded payments",value:money(stats.collected),icon:"₱",color:"green",page:"Orders"},
+        {title:"Outstanding delivered balance",value:money(stats.outstanding),icon:"₱",color:"orange",page:"Orders"},
 
         {
-            title: "Delivered sales",
+            title: "Delivered order value",
             value: money(stats.sales),
             icon: "₱",
             color: "green",
