@@ -1,8 +1,21 @@
 import React, { useState, useEffect } from "react";
 
 import { api } from "../services/api";
+import { isPushSupported } from "../services/push";
 
 import "../styles/notifications.css";
+
+
+/* ========================================
+   NOTIFICATION CATEGORY
+======================================== */
+
+function isPaymentNotification(message = "") {
+
+    return /payment|balance|unpaid|overdue|fully paid|credit/i
+        .test(message);
+
+}
 
 
 /* ========================================
@@ -13,23 +26,38 @@ function getNotificationIcon(message = "") {
 
     const text = message.toLowerCase();
 
+    // Payment received
+
+    if (
+        text.includes("payment received") ||
+        text.includes("fully paid") ||
+        text.includes("payment has been received")
+    ) {
+        return "✓";
+    }
+
+    // Overdue payment
+
+    if (
+        text.includes("overdue") ||
+        text.includes("was due")
+    ) {
+        return "⚠";
+    }
+
+    // Payment reminder
+
+    if (isPaymentNotification(message)) {
+        return "₱";
+    }
+
+    // Delivery notifications
+
     if (text.includes("arrived")) {
         return "📍";
     }
 
-    if (
-        text.includes("delivery") ||
-        text.includes("on the way") ||
-        text.includes("heading")
-    ) {
-        return "🚚";
-    }
-
-    if (
-        text.includes("delivered") ||
-        text.includes("completed") ||
-        text.includes("confirmed")
-    ) {
+    if (text.includes("delivered")) {
         return "✓";
     }
 
@@ -38,6 +66,21 @@ function getNotificationIcon(message = "") {
         text.includes("packed")
     ) {
         return "📦";
+    }
+
+    if (
+        text.includes("confirmed") ||
+        text.includes("completed")
+    ) {
+        return "✓";
+    }
+
+    if (
+        text.includes("delivery") ||
+        text.includes("on the way") ||
+        text.includes("heading")
+    ) {
+        return "🚚";
     }
 
     return "🔔";
@@ -53,7 +96,7 @@ function formatDate(value) {
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) {
+    if (!Number.isFinite(date.getTime())) {
         return "";
     }
 
@@ -76,6 +119,21 @@ function formatDate(value) {
 
 
 /* ========================================
+   CHECK PUSH PERMISSION
+======================================== */
+
+function getPermission() {
+
+    if (!isPushSupported()) {
+        return "unsupported";
+    }
+
+    return Notification.permission;
+
+}
+
+
+/* ========================================
    NOTIFICATIONS COMPONENT
 ======================================== */
 
@@ -91,21 +149,18 @@ export default function Notifications({
 
 }) {
 
-    /* ====================================
-       NOTIFICATION STATE
-    ==================================== */
-
     const [filter, setFilter] = useState("All");
 
     const [enabling, setEnabling] = useState(false);
 
     const [marking, setMarking] = useState(false);
 
-    const [permission, setPermission] = useState(
-        typeof Notification !== "undefined"
-            ? Notification.permission
-            : "unsupported"
-    );
+    const [connected, setConnected] = useState(false);
+
+    const [error, setError] = useState("");
+
+    const [permission, setPermission] =
+        useState(getPermission);
 
 
     /* ====================================
@@ -116,11 +171,13 @@ export default function Notifications({
 
         function checkPermission() {
 
-            setPermission(
-                typeof Notification !== "undefined"
-                    ? Notification.permission
-                    : "unsupported"
-            );
+            const current = getPermission();
+
+            setPermission(current);
+
+            if (current !== "granted") {
+                setConnected(false);
+            }
 
         }
 
@@ -144,11 +201,28 @@ export default function Notifications({
 
 
     /* ====================================
-       UNREAD NOTIFICATION COUNT
+       RESET WHEN ACCOUNT CHANGES
+    ==================================== */
+
+    useEffect(() => {
+
+        setFilter("All");
+        setConnected(false);
+        setError("");
+
+    }, [user?.token]);
+
+
+    /* ====================================
+       NOTIFICATION COUNTS
     ==================================== */
 
     const unreadCount = notes.filter(
-        notification => !notification.read
+        note => !note.read
+    ).length;
+
+    const paymentCount = notes.filter(
+        note => isPaymentNotification(note.message)
     ).length;
 
 
@@ -158,13 +232,27 @@ export default function Notifications({
 
     const filteredNotes = notes
 
-        .filter(notification =>
+        .filter(note => {
 
-            filter === "Unread"
-                ? !notification.read
-                : true
+            if (filter === "Unread") {
+                return !note.read;
+            }
 
-        )
+            if (filter === "Payments") {
+                return isPaymentNotification(
+                    note.message
+                );
+            }
+
+            if (filter === "Orders") {
+                return !isPaymentNotification(
+                    note.message
+                );
+            }
+
+            return true;
+
+        })
 
         .sort((a, b) =>
 
@@ -183,22 +271,28 @@ export default function Notifications({
         if (enabling) return;
 
         setEnabling(true);
+        setError("");
 
         try {
 
-            // App.jsx already handles API errors
-
             await enable();
+
+            setConnected(true);
+
+        } catch (error) {
+
+            setConnected(false);
+
+            setError(
+                error.message ||
+                "Unable to enable notifications."
+            );
 
         } finally {
 
             setEnabling(false);
 
-            setPermission(
-                typeof Notification !== "undefined"
-                    ? Notification.permission
-                    : "unsupported"
-            );
+            setPermission(getPermission());
 
         }
 
@@ -206,29 +300,31 @@ export default function Notifications({
 
 
     /* ====================================
-       MARK ALL NOTIFICATIONS AS READ
+       MARK ALL AS READ
     ==================================== */
 
     async function markAllRead() {
 
-        if (marking || unreadCount === 0) {
-            return;
-        }
+        if (marking || !unreadCount) return;
 
         setMarking(true);
+        setError("");
 
         try {
 
-            await run(async () => {
+            await api(
+                "/notifications/read",
+                "POST"
+            );
 
-                await api(
-                    "/notifications/read",
-                    "POST"
-                );
+            await refresh();
 
-                await refresh();
+        } catch (error) {
 
-            });
+            setError(
+                error.message ||
+                "Unable to update notifications."
+            );
 
         } finally {
 
@@ -249,7 +345,7 @@ export default function Notifications({
 
 
     /* ====================================
-       REQUIRE AUTHENTICATION
+       REQUIRE CUSTOMER LOGIN
     ==================================== */
 
     if (!user) {
@@ -265,8 +361,8 @@ export default function Notifications({
                 <h2>Notifications</h2>
 
                 <p>
-                    Sign in to receive order and
-                    delivery notifications.
+                    Sign in to receive delivery
+                    and payment notifications.
                 </p>
 
                 <button
@@ -284,7 +380,7 @@ export default function Notifications({
 
 
     /* ====================================
-       NOTIFICATIONS INTERFACE
+       NOTIFICATION INTERFACE
     ==================================== */
 
     return (
@@ -300,8 +396,8 @@ export default function Notifications({
                     <h2>Notifications</h2>
 
                     <p>
-                        Stay updated with your orders
-                        and Sunday deliveries.
+                        Order updates, Sunday deliveries
+                        and payment reminders.
                     </p>
 
                 </div>
@@ -322,6 +418,20 @@ export default function Notifications({
             </div>
 
 
+            {/* ERROR MESSAGE */}
+
+            {error && (
+
+                <div
+                    className="notification-error"
+                    role="alert"
+                >
+                    {error}
+                </div>
+
+            )}
+
+
             {/* PHONE NOTIFICATIONS */}
 
             <div className="push-settings">
@@ -336,19 +446,19 @@ export default function Notifications({
 
                     <p>
 
-                        {permission === "granted"
+                        {permission === "denied"
 
-                            ? "Notification permission is allowed. Enable or reconnect delivery alerts below."
+                            ? "Allow notifications in your browser settings."
 
-                            : permission === "denied"
+                            : permission === "unsupported"
 
-                                ? "Notifications are blocked. Allow them in your browser settings."
+                                ? "Push notifications are not supported in this browser."
 
-                                : permission === "unsupported"
+                                : connected
 
-                                    ? "Push notifications are not supported in this browser."
+                                    ? "Your device is connected for delivery and payment alerts."
 
-                                    : "Receive alerts when your order is on the way to your house."}
+                                    : "Receive delivery updates and reminders before your payment deadline."}
 
                     </p>
 
@@ -358,19 +468,23 @@ export default function Notifications({
                         }
                     >
 
-                        {permission === "granted"
+                        {permission === "denied"
 
-                            ? "Permission allowed"
+                            ? "Blocked"
 
-                            : permission === "denied"
+                            : permission === "unsupported"
 
-                                ? "Blocked"
+                                ? "Unsupported"
 
-                                : permission === "unsupported"
+                                : connected
 
-                                    ? "Unsupported"
+                                    ? "Connected"
 
-                                    : "Not enabled"}
+                                    : permission === "granted"
+
+                                        ? "Permission allowed"
+
+                                        : "Not enabled"}
 
                     </span>
 
@@ -402,72 +516,91 @@ export default function Notifications({
             </div>
 
 
-            {/* NOTIFICATION FILTER */}
+            {/* NOTIFICATION FILTERS */}
 
             <div className="notification-filters">
 
-                <button
-                    type="button"
-                    className={
-                        filter === "All"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={() => setFilter("All")}
-                >
+                {["All", "Unread", "Orders", "Payments"]
+                    .map(item => (
 
-                    All
+                        <button
+                            key={item}
+                            type="button"
+                            className={
+                                filter === item
+                                    ? "active"
+                                    : ""
+                            }
+                            aria-pressed={filter === item}
+                            onClick={() => setFilter(item)}
+                        >
 
-                </button>
+                            {item}
 
-                <button
-                    type="button"
-                    className={
-                        filter === "Unread"
-                            ? "active"
-                            : ""
-                    }
-                    onClick={() => setFilter("Unread")}
-                >
+                            {item === "Unread" &&
+                                unreadCount > 0 && (
 
-                    Unread
+                                    <span className="unread-count">
+                                        {unreadCount}
+                                    </span>
 
-                    {unreadCount > 0 && (
+                                )}
 
-                        <span className="unread-count">
-                            {unreadCount}
-                        </span>
+                            {item === "Payments" &&
+                                paymentCount > 0 && (
 
-                    )}
+                                    <span className="unread-count">
+                                        {paymentCount}
+                                    </span>
 
-                </button>
+                                )}
+
+                        </button>
+
+                    ))}
 
             </div>
 
 
             {/* EMPTY NOTIFICATIONS */}
 
-            {filteredNotes.length === 0 && (
+            {!filteredNotes.length && (
 
                 <div className="notifications-empty">
 
                     <div className="notification-empty-icon">
-                        🔔
+
+                        {filter === "Payments"
+                            ? "₱"
+                            : "🔔"}
+
                     </div>
 
                     <h3>
 
                         {filter === "Unread"
+
                             ? "You're all caught up"
-                            : "No notifications yet"}
+
+                            : filter === "Payments"
+
+                                ? "No payment notifications"
+
+                                : "No notifications yet"}
 
                     </h3>
 
                     <p>
 
-                        {filter === "Unread"
-                            ? "You have no unread notifications."
-                            : "Your order and delivery updates will appear here."}
+                        {filter === "Payments"
+
+                            ? "Payment reminders and confirmations will appear here."
+
+                            : filter === "Unread"
+
+                                ? "You have no unread notifications."
+
+                                : "Your order updates will appear here."}
 
                     </p>
 
@@ -480,65 +613,98 @@ export default function Notifications({
 
             <div className="notification-list">
 
-                {filteredNotes.map(notification => (
+                {filteredNotes.map(notification => {
 
-                    <article
-                        key={notification._id}
-                        className={
-                            `notification-item ${
-                                !notification.read
+                    const payment =
+                        isPaymentNotification(
+                            notification.message
+                        );
+
+                    return (
+
+                        <article
+                            key={notification._id}
+                            className={`
+                                notification-item
+                                ${!notification.read
                                     ? "unread"
-                                    : ""
-                            }`
-                        }
-                    >
+                                    : ""}
+                                ${payment
+                                    ? "payment-notification"
+                                    : ""}
+                            `}
+                        >
 
-                        {/* NOTIFICATION ICON */}
+                            <div className="notification-icon">
 
-                        <div className="notification-icon">
-
-                            {getNotificationIcon(
-                                notification.message
-                            )}
-
-                        </div>
-
-
-                        {/* NOTIFICATION MESSAGE */}
-
-                        <div className="notification-content">
-
-                            <strong>
-
-                                {notification.message}
-
-                            </strong>
-
-                            <time dateTime={notification.createdAt}>
-
-                                {formatDate(
-                                    notification.createdAt
+                                {getNotificationIcon(
+                                    notification.message
                                 )}
 
-                            </time>
-
-                        </div>
+                            </div>
 
 
-                        {/* UNREAD INDICATOR */}
+                            {/* NOTIFICATION CONTENT */}
 
-                        {!notification.read && (
+                            <div className="notification-content">
 
-                            <span
-                                className="notification-dot"
-                                aria-label="Unread notification"
-                            />
+                                <span className="notification-category">
 
-                        )}
+                                    {payment
 
-                    </article>
+                                        ? "Payment update"
 
-                ))}
+                                        : "Order update"}
+
+                                </span>
+
+                                <strong>
+                                    {notification.message}
+                                </strong>
+
+                                <time dateTime={notification.createdAt}>
+
+                                    {formatDate(
+                                        notification.createdAt
+                                    )}
+
+                                </time>
+
+                                <button
+                                    type="button"
+                                    className="notification-view-order"
+                                    onClick={() =>
+                                        T("My orders")
+                                    }
+                                >
+
+                                    {payment
+
+                                        ? "View payment details"
+
+                                        : "View orders"}
+
+                                </button>
+
+                            </div>
+
+
+                            {/* UNREAD INDICATOR */}
+
+                            {!notification.read && (
+
+                                <span
+                                    className="notification-dot"
+                                    aria-label="Unread notification"
+                                />
+
+                            )}
+
+                        </article>
+
+                    );
+
+                })}
 
             </div>
 

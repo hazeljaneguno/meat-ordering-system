@@ -670,3 +670,97 @@
     }
 
 }
+
+/* ========================================
+   PAYMENT SECTION
+======================================== */
+
+.checkout-payment-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: 100%;
+}
+
+.checkout-payment-section h4 {
+    margin: 0;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   PAYMENT INFORMATION
+======================================== */
+
+.payment-information {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-width: 0;
+
+    gap: 6px;
+}
+
+.payment-information strong {
+    font-size: 14px;
+}
+
+.payment-information small {
+    color: #777;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+
+/* ========================================
+   PAYMENT ARRANGEMENT NOTE
+======================================== */
+
+.checkout-payment-note {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    padding: 14px;
+
+    background: #fff7ed;
+    color: #92400e;
+
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+}
+
+.checkout-payment-note strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.checkout-payment-note p {
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .checkout-payment-note {
+        padding: 12px;
+    }
+
+    .payment-information strong {
+        font-size: 13px;
+    }
+
+}

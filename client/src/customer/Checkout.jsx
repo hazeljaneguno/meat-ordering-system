@@ -167,10 +167,67 @@ function CustomerCheckout({ user, T, entries, C, refresh, schedules }) {
             <h4>Scheduled delivery</h4>
             <div className="checkout-schedule-row"><span>Date</span><strong>{getNextSunday()}</strong></div>
             <div className="checkout-schedule-row"><span>Time</span><strong>{formatTime(savedArea.start)} – {formatTime(savedArea.end)}</strong></div>
-            <p>Enable phone notifications for delivery updates.</p>
+            <p>
+    Enable phone notifications to receive delivery
+    updates and payment reminders.
+</p>
         </div>}
-        <div className="checkout-payment"><div className="payment-icon">₱</div><div><strong>Cash on delivery</strong><small>Pay when your order arrives.</small></div></div>
-        <div className="checkout-total"><span>Total payment</span><strong>{money(total)}</strong></div>
+        {/* ========================================
+    PAYMENT INFORMATION
+======================================== */}
+
+<div className="checkout-payment-section">
+
+    <h4>Payment information</h4>
+
+    <div className="checkout-payment">
+
+        <div className="payment-icon">
+            ₱
+        </div>
+
+        <div className="payment-information">
+
+            <strong>Cash payment</strong>
+
+            <small>
+                Pay upon delivery or after one week
+                with admin approval.
+            </small>
+
+        </div>
+
+        <span className="payment-selected">
+            ✓
+        </span>
+
+    </div>
+
+    <div className="checkout-payment-note">
+
+        <strong>Payment arrangements</strong>
+
+        <p>
+            Customers approved for one-week payment
+            will receive their payment deadline and
+            reminders in Notifications.
+        </p>
+
+        <p>
+            You can view your payment status and
+            remaining balance in My orders.
+        </p>
+
+    </div>
+
+</div>
+        <div className="checkout-total">
+
+    <span>Order total</span>
+
+    <strong>{money(total)}</strong>
+
+</div>
         <button type="submit" className="checkout-submit" disabled={busy || loading || loadFailed || editing || !savedArea || !saved || !entries.length}>
             {busy && !editing ? "Placing your order..." : "Place order"}
         </button>

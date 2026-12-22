@@ -473,3 +473,133 @@
     }
 
 }
+
+/* ========================================
+   PAYMENT NOTIFICATION
+======================================== */
+
+.payment-notification .notification-icon {
+    background: #fff1dc;
+    color: #b45309;
+
+    font-size: 22px;
+    font-weight: 700;
+}
+
+
+/* ========================================
+   NOTIFICATION CATEGORY
+======================================== */
+
+.notification-category {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #777;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.payment-notification .notification-category {
+    color: #b45309;
+}
+
+
+/* ========================================
+   VIEW ORDER BUTTON
+======================================== */
+
+.notification-content .notification-view-order {
+    display: block;
+
+    width: fit-content;
+
+    margin-top: 10px;
+    padding: 6px 0;
+
+    background: transparent;
+    color: #b91c1c;
+
+    border: none;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.notification-view-order:hover {
+    text-decoration: underline;
+}
+
+
+/* ========================================
+   NOTIFICATION FILTERS
+======================================== */
+
+.notification-filters {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+
+    overflow-x: auto;
+
+    scrollbar-width: none;
+}
+
+.notification-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.notification-filters button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+
+/* ========================================
+   ERROR MESSAGE
+======================================== */
+
+.notification-error {
+    padding: 12px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+
+    .notification-filters {
+        gap: 6px;
+    }
+
+    .notification-filters button {
+        padding: 9px 12px;
+
+        font-size: 12px;
+    }
+
+    .notification-content {
+        min-width: 0;
+
+        overflow-wrap: anywhere;
+    }
+
+    .notification-content .notification-view-order {
+        min-height: 36px;
+    }
+
+}
