@@ -21,7 +21,7 @@ import {
 } from "./services/push";
 
 import { blank } from "./utils/constants";
-
+import Footer from "./components/Footer";
 
 /* ========================================
    SHARED COMPONENTS
@@ -627,7 +627,8 @@ export default function App() {
                 )}
 
             </main>
-
+            
+            <Footer />
         </>
 
     );
