@@ -600,42 +600,44 @@ export default function register(app) {
                         }
 
 
-                        /* DEDUCT AVAILABLE STOCK */
+/* =========================================
+   DEDUCT AVAILABLE STOCK
+========================================= */
 
-                        const updatedProduct =
-                            await Product.findOneAndUpdate(
+const updatedProduct =
+    await Product.findOneAndUpdate(
 
-                                {
-                                    _id: productId,
+        {
+            _id: productId,
 
-                                    available: true,
+            available: true,
 
-                                    stock: {
-                                        $gte: quantity
-                                    }
-                                },
+            stock: {
+                $gte: quantity
+            }
+        },
 
-                                {
-                                    $inc: {
-                                        stock: -quantity
-                                    }
-                                },
+        {
+            $inc: {
+                stock: -quantity
+            }
+        },
 
-                                {
-                                    session,
+        {
+            session,
 
-                                    new: true
-                                }
+            returnDocument: "after"
+        }
 
-                            );
+    );
 
-                        if (!updatedProduct) {
+if (!updatedProduct) {
 
-                            fail(
-                                `Insufficient stock for ${product.name}`
-                            );
+    fail(
+        `Insufficient stock for ${product.name}`
+    );
 
-                        }
+}
 
 
                         /* SAVE PRODUCT SNAPSHOT */
