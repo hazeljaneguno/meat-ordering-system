@@ -235,10 +235,10 @@ export default function Privacy() {
                         please contact Fresh Meat Shop.
                     </p>
 
-                    <a href="mailto:gunohazeljan e19@gmail.com".replace>
+                    <a href="mailto:gunohazeljane19@gmail.com">
                     </a>
 
-                    <a href="mailto:gunohazel jane19@gmail.com">
+                    <a href="mailto:gunohazeljane19@gmail.com">
                         Contact Fresh Meat Shop
                     </a>
 
