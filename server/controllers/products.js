@@ -22,7 +22,23 @@ export default function register(app){
     app.patch('/api/admin/products/:id',auth,admin,wrap(async(q,r)=>{
         const p=await Product.findById(q.params.id); if(!p) fail('Product not found',404);
         const data=productData(q.body,p.toObject());
-        const updated=await Product.findOneAndUpdate({_id:p.id,updatedAt:p.updatedAt},{$set:data},{new:true,runValidators:true});
+        const updated = await Product.findOneAndUpdate(
+
+    {
+        _id: p.id,
+        updatedAt: p.updatedAt
+    },
+
+    {
+        $set: data
+    },
+
+    {
+        returnDocument: "after",
+        runValidators: true
+    }
+
+);
         if(!updated) fail('Product changed; refresh and retry',409); r.json(updated);
     }));
 }

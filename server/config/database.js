@@ -81,40 +81,40 @@ async function initializeAdmin() {
 
     /* SYNCHRONIZE ADMIN PASSWORD */
 
-    const passwordMatches = await bcrypt.compare(
+const passwordMatches =
+    typeof existing.password === "string" &&
+    existing.password.length > 0 &&
+    await bcrypt.compare(
         ADMIN_PASSWORD,
         existing.password
     );
+if (!passwordMatches) {
 
-    if (!passwordMatches) {
+    await User.updateOne(
 
-        await User.updateOne(
+        {
+            _id: existing._id,
+            role: "admin"
+        },
 
-            {
-                _id: existing._id,
-                role: "admin"
-            },
-
-            {
-                $set: {
-
-                    password: await bcrypt.hash(
-                        ADMIN_PASSWORD,
-                        12
-                    )
-
-                }
+        {
+            $set: {
+                password: await bcrypt.hash(
+                    ADMIN_PASSWORD,
+                    12
+                )
             }
+        }
 
-        );
+    );
 
-        console.log("Admin password updated");
+    console.log("Admin password updated");
 
-    } else {
+} else {
 
-        console.log("Admin account ready");
+    console.log("Admin account ready");
 
-    }
+}
 
 }
 

@@ -102,7 +102,7 @@ export default function register(app) {
                 },
 
                 {
-                    new: true,
+                    returnDocument: "after",
                     runValidators: true
                 }
 

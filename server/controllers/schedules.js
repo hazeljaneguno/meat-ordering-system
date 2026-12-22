@@ -18,7 +18,26 @@ export default function register(app){
     app.post('/api/admin/schedules',auth,admin,wrap(async(q,r)=>r.status(201).json(await Schedule.create(scheduleData(q.body)))));
     app.patch('/api/admin/schedules/:id',auth,admin,wrap(async(q,r)=>{
         const s=await Schedule.findById(q.params.id); if(!s) fail('Schedule not found',404);
-        const updated=await Schedule.findOneAndUpdate({_id:s.id,updatedAt:s.updatedAt},{$set:scheduleData(q.body,s.toObject())},{new:true,runValidators:true});
+        const updated = await Schedule.findOneAndUpdate(
+
+    {
+        _id: s.id,
+        updatedAt: s.updatedAt
+    },
+
+    {
+        $set: scheduleData(
+            q.body,
+            s.toObject()
+        )
+    },
+
+    {
+        returnDocument: "after",
+        runValidators: true
+    }
+
+);
         if(!updated) fail('Schedule changed; refresh and retry',409); r.json(updated);
     }));
 }
