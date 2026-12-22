@@ -1,0 +1,35 @@
+/* Saved delivery information */
+.checkout-form .saved-delivery-card,
+.checkout-form .saved-delivery-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+.saved-delivery-heading, .saved-delivery-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.checkout-form .saved-delivery-heading button {
+    width: auto;
+    background: #fff;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 8px 16px;
+}
+.saved-delivery-ok { color: #15803d; }
+.saved-delivery-editor input:not([type="radio"]),
+.saved-delivery-editor textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
+.saved-delivery-actions button { flex: 1; min-height: 44px; }
+@media (max-width: 480px) {
+    .checkout-form .saved-delivery-card,
+    .checkout-form .saved-delivery-editor { padding: 12px; }
+}

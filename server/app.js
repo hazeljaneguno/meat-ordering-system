@@ -12,7 +12,7 @@ import schedules from "./routes/schedules.js";
 import orders from "./routes/orders.js";
 import notifications from "./routes/notifications.js";
 import push from "./routes/push.js";
-
+import profile from "./routes/profile.js";
 
 /* ========================================
    APPLICATION CONFIGURATION
@@ -146,6 +146,7 @@ app.use(notifications);
 
 app.use(push);
 
+app.use(profile);
 
 /* ========================================
    NOT FOUND HANDLER

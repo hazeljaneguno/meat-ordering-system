@@ -1,12 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 
-import {
-    api,
-    setSession
-} from "../services/api";
+import { api } from "../services/api";
 
 import "../styles/auth.css";
 
+
+/* ========================================
+   LOGIN COMPONENT
+======================================== */
 
 export default function Login({
     U,
@@ -17,68 +18,164 @@ export default function Login({
     run
 }) {
 
+    /* ====================================
+       AUTHENTICATION STATE
+    ==================================== */
+
+    const [name, setName] = useState("");
+
+    const [email, setEmail] = useState("");
+
+    const [password, setPassword] = useState("");
+
     const [loading, setLoading] = useState(false);
 
     const [showPassword, setShowPassword] = useState(false);
 
+    const [error, setError] = useState("");
 
-    /* ========================================
-       FORM SUBMISSION
-    ======================================== */
+    const submitting = useRef(false);
+
+
+    /* ====================================
+       LOGIN AND REGISTRATION
+    ==================================== */
 
     async function handleSubmit(event) {
 
         event.preventDefault();
 
-        if (loading) return;
+        if (submitting.current) return;
 
-        const formData = new FormData(
-            event.currentTarget
-        );
+        setError("");
 
-        const body = Object.fromEntries(formData);
+        E("");
 
-        body.email = body.email.trim().toLowerCase();
 
-        if (body.name) {
-            body.name = body.name.trim();
+        /* VALIDATE EMAIL */
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+
+            setError("Please enter a valid email address.");
+
+            return;
+
         }
+
+
+        /* VALIDATE PASSWORD */
+
+        if (!password) {
+
+            setError("Please enter your password.");
+
+            return;
+
+        }
+
+
+        /* VALIDATE REGISTRATION */
+
+        if (register) {
+
+            if (!name.trim()) {
+
+                setError("Please enter your full name.");
+
+                return;
+
+            }
+
+            if (password.length < 8) {
+
+                setError(
+                    "Password must contain at least 8 characters."
+                );
+
+                return;
+
+            }
+
+        }
+
+
+        submitting.current = true;
 
         setLoading(true);
 
+
         try {
 
-            await run(async () => {
+            /* CREATE CUSTOMER ACCOUNT */
 
-                if (register) {
+            if (register) {
 
-                    await api(
-                        "/register",
-                        "POST",
-                        body
-                    );
+                await api("/register", "POST", {
 
-                    R(false);
+                    name: name.trim(),
 
-                    E("Account created. Please sign in.");
+                    email: cleanEmail,
 
-                } else {
+                    password
 
-                    const account = await api(
-                        "/login",
-                        "POST",
-                        body
-                    );
+                });
 
-                    setSession(account);
+                setPassword("");
 
-                    U(account);
+                setShowPassword(false);
 
-                }
+                R(false);
+
+                E("Account created. Please sign in.");
+
+                return;
+
+            }
+
+
+            /* LOGIN ACCOUNT */
+
+            const account = await api("/login", "POST", {
+
+                email: cleanEmail,
+
+                password
 
             });
 
+
+            /* VALIDATE SERVER RESPONSE */
+
+            if (!account || !account.token) {
+
+                throw new Error(
+                    "Invalid login response from the server."
+                );
+
+            }
+
+
+            /* UPDATE APPLICATION SESSION */
+
+            U(account);
+
+            setPassword("");
+
+            setShowPassword(false);
+
+
+        } catch (error) {
+
+            setError(
+                error.message ||
+                "Unable to sign in. Please try again."
+            );
+
         } finally {
+
+            submitting.current = false;
 
             setLoading(false);
 
@@ -87,18 +184,41 @@ export default function Login({
     }
 
 
-    /* ========================================
-       CHECK ACTIVE PAGE
-    ======================================== */
+    /* ====================================
+       SWITCH LOGIN AND REGISTER
+    ==================================== */
 
-    if (tab !== "Login") {
-        return null;
+    function switchMode() {
+
+        if (loading) return;
+
+        setError("");
+
+        E("");
+
+        setPassword("");
+
+        setShowPassword(false);
+
+        R(!register);
+
     }
 
 
-    /* ========================================
-       LOGIN AND REGISTRATION DESIGN
-    ======================================== */
+    /* ====================================
+       CHECK ACTIVE PAGE
+    ==================================== */
+
+    if (tab !== "Login") {
+
+        return null;
+
+    }
+
+
+    /* ====================================
+       AUTHENTICATION INTERFACE
+    ==================================== */
 
     return (
 
@@ -108,6 +228,8 @@ export default function Login({
                 className="auth-form"
                 onSubmit={handleSubmit}
             >
+
+                {/* HEADER */}
 
                 <div className="auth-heading">
 
@@ -128,6 +250,20 @@ export default function Login({
                 </div>
 
 
+                {/* ERROR MESSAGE */}
+
+                {error && (
+
+                    <div
+                        className="auth-error"
+                        role="alert"
+                    >
+                        {error}
+                    </div>
+
+                )}
+
+
                 {/* FULL NAME */}
 
                 {register && (
@@ -144,6 +280,12 @@ export default function Login({
                             type="text"
                             placeholder="Enter your full name"
                             autoComplete="name"
+                            autoCapitalize="words"
+                            value={name}
+                            disabled={loading}
+                            onChange={event =>
+                                setName(event.target.value)
+                            }
                             required
                         />
 
@@ -152,7 +294,7 @@ export default function Login({
                 )}
 
 
-                {/* EMAIL */}
+                {/* EMAIL ADDRESS */}
 
                 <div className="auth-field">
 
@@ -164,8 +306,17 @@ export default function Login({
                         id="auth-email"
                         name="email"
                         type="email"
+                        inputMode="email"
                         placeholder="Enter your email"
-                        autoComplete="email"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={email}
+                        disabled={loading}
+                        onChange={event =>
+                            setEmail(event.target.value)
+                        }
                         required
                     />
 
@@ -196,18 +347,36 @@ export default function Login({
                                     ? "new-password"
                                     : "current-password"
                             }
-                            minLength={register ? 8 : undefined}
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={password}
+                            disabled={loading}
+                            onChange={event =>
+                                setPassword(event.target.value)
+                            }
+                            minLength={
+                                register ? 8 : undefined
+                            }
                             required
                         />
 
                         <button
                             type="button"
                             className="password-toggle"
+                            aria-label={
+                                showPassword
+                                    ? "Hide password"
+                                    : "Show password"
+                            }
+                            aria-pressed={showPassword}
                             onClick={() =>
                                 setShowPassword(previous => !previous)
                             }
                         >
+
                             {showPassword ? "Hide" : "Show"}
+
                         </button>
 
                     </div>
@@ -221,38 +390,54 @@ export default function Login({
                     type="submit"
                     className="auth-submit"
                     disabled={loading}
+                    aria-busy={loading}
                 >
 
-                    {loading
-                        ? "Please wait..."
-                        : register
+                    {loading ? (
+
+                        <>
+
+                            <span className="auth-spinner" />
+
+                            {register
+                                ? "Creating account..."
+                                : "Signing in..."}
+
+                        </>
+
+                    ) : (
+
+                        register
                             ? "Create account"
-                            : "Sign in"}
+                            : "Sign in"
+
+                    )}
 
                 </button>
 
 
-                {/* SWITCH LOGIN / REGISTER */}
+                {/* SWITCH ACCOUNT MODE */}
 
                 <div className="auth-switch">
 
                     <span>
+
                         {register
                             ? "Already have an account?"
                             : "Don't have an account?"}
+
                     </span>
 
                     <button
                         type="button"
                         disabled={loading}
-                        onClick={() => {
-                            R(!register);
-                            setShowPassword(false);
-                        }}
+                        onClick={switchMode}
                     >
+
                         {register
                             ? "Sign in"
                             : "Register"}
+
                     </button>
 
                 </div>

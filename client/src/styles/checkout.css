@@ -394,3 +394,279 @@
     }
 
 }
+
+/* ========================================
+   DELIVERY AREA FIELDSET
+======================================== */
+
+.delivery-area-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    min-width: 0;
+
+    margin: 0;
+    padding: 0;
+
+    border: none;
+}
+
+.delivery-area-fieldset legend,
+.checkout-label {
+    margin-bottom: 8px;
+
+    color: #333;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.delivery-area-description {
+    margin: 0;
+
+    color: #888;
+    font-size: 12px;
+}
+
+
+/* ========================================
+   DELIVERY AREA LIST
+======================================== */
+
+.delivery-area-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+}
+
+
+/* ========================================
+   DELIVERY AREA CARD
+======================================== */
+
+.checkout-form .delivery-area-card {
+    position: relative;
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+
+    gap: 12px;
+
+    width: 100%;
+    padding: 14px;
+
+    background: #fff;
+
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+
+/* ========================================
+   SELECTED AREA
+======================================== */
+
+.checkout-form .delivery-area-card.selected {
+    background: #fff5f5;
+
+    border-color: #b91c1c;
+}
+
+@media (hover: hover) {
+
+    .checkout-form .delivery-area-card:hover {
+        background: #fff7f7;
+        border-color: #fca5a5;
+    }
+
+    .checkout-form .delivery-area-card.selected:hover {
+        border-color: #b91c1c;
+    }
+
+}
+
+
+/* ========================================
+   RADIO INPUT
+======================================== */
+
+.checkout-form .delivery-area-card input[type="radio"] {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+
+    padding: 0;
+    margin: 0;
+
+    opacity: 0;
+}
+
+.delivery-area-card:focus-within {
+    outline: 2px solid #b91c1c;
+    outline-offset: 3px;
+}
+
+
+/* ========================================
+   LOCATION ICON
+======================================== */
+
+.delivery-area-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 44px;
+    height: 44px;
+
+    background: #fee2e2;
+    color: #b91c1c;
+
+    border-radius: 10px;
+}
+
+
+/* ========================================
+   LOCATION INFORMATION
+======================================== */
+
+.delivery-area-content {
+    display: flex;
+    flex-direction: column;
+
+    flex: 1;
+    min-width: 0;
+
+    gap: 6px;
+}
+
+.delivery-area-content strong {
+    color: #222;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    overflow-wrap: anywhere;
+}
+
+.delivery-area-day {
+    color: #888;
+    font-size: 12px;
+}
+
+.delivery-area-time {
+    color: #b91c1c;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   CUSTOM RADIO INDICATOR
+======================================== */
+
+.delivery-area-radio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 20px;
+    height: 20px;
+
+    border: 2px solid #ccc;
+    border-radius: 50%;
+
+    box-sizing: border-box;
+}
+
+.delivery-area-card.selected
+.delivery-area-radio {
+    border-color: #b91c1c;
+}
+
+.delivery-area-card.selected
+.delivery-area-radio::after {
+    content: "";
+
+    width: 10px;
+    height: 10px;
+
+    background: #b91c1c;
+    border-radius: 50%;
+}
+
+
+/* ========================================
+   EMPTY DELIVERY LOCATIONS
+======================================== */
+
+.delivery-area-empty {
+    padding: 14px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   DISABLED DELIVERY AREA
+======================================== */
+
+.delivery-area-card:has(input:disabled) {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .checkout-form .delivery-area-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .delivery-area-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .delivery-area-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .delivery-area-content strong {
+        font-size: 13px;
+    }
+
+    .delivery-area-time {
+        font-size: 11px;
+    }
+
+}

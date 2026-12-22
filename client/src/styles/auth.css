@@ -227,3 +227,115 @@
     }
 
 }
+/* ========================================
+   AUTHENTICATION ERROR
+======================================== */
+
+.auth-error {
+    padding: 12px 14px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    font-size: 13px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   LOADING BUTTON
+======================================== */
+
+.auth-form .auth-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    min-height: 48px;
+
+    touch-action: manipulation;
+}
+
+.auth-spinner {
+    width: 18px;
+    height: 18px;
+
+    border: 2px solid #ffffff60;
+    border-top-color: #fff;
+    border-radius: 50%;
+
+    animation: auth-spin 0.7s linear infinite;
+}
+
+@keyframes auth-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* ========================================
+   MOBILE BROWSER SUPPORT
+======================================== */
+
+@media (max-width: 600px) {
+
+    .auth-container {
+        width: 100%;
+        min-height: auto;
+
+        padding: 16px 10px;
+
+        box-sizing: border-box;
+
+        align-items: flex-start;
+    }
+
+    .auth-container .auth-form {
+        width: 100%;
+        max-width: 420px;
+
+        padding: 24px 18px;
+
+        box-sizing: border-box;
+    }
+
+    .auth-form .auth-field input {
+        font-size: 16px;
+
+        min-height: 48px;
+    }
+
+    .auth-form .auth-submit {
+        font-size: 16px;
+    }
+
+    .auth-form .password-toggle {
+        min-height: 44px;
+        min-width: 44px;
+
+        touch-action: manipulation;
+    }
+
+    .auth-form .auth-switch button {
+        min-height: 44px;
+
+        touch-action: manipulation;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .auth-spinner {
+        animation: none;
+    }
+
+}

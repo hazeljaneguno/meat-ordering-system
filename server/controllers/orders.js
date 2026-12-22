@@ -1,17 +1,715 @@
-import mongoose from 'mongoose';
-import {auth,admin} from '../middleware/auth.js';
-import {wrap,fail} from '../middleware/errors.js';
-import {push,pushReady} from '../services/push.js';
-import {sunday} from '../services/deliverySchedule.js';
-import Product from '../models/Product.js';
-import Schedule from '../models/Schedule.js';
-import Order from '../models/Order.js';
-import Notification from '../models/Notification.js';
-import Subscription from '../models/Subscription.js';
-const E=process.env;
-export default function register(app){
-app.post('/api/orders',auth,wrap(async(q,r)=>{const b=q.body||{};if(q.user.role==='admin')fail('Customer account required',403);if(typeof b.address!=='string'||!b.address.trim()||b.address.length>1000||typeof b.phone!=='string'||!/^(09\d{9}|\+639\d{9})$/.test(b.phone)||!Array.isArray(b.items)||!b.items.length||b.items.length>100)fail('Complete order details');const session=await mongoose.startSession();let order;try{await session.withTransaction(async()=>{const s=await Schedule.findOne({_id:b.schedule,available:true}).session(session);if(!s)fail('Delivery unavailable');let items=[],total=0;for(const i of b.items){const qty=Number(i.quantity);if(!Number.isFinite(qty)||qty<=0||qty>1000||Math.round(qty*1000)!==qty*1000)fail('Invalid quantity');const p=await Product.findOneAndUpdate({_id:i.product,available:true,stock:{$gte:qty}},{$inc:{stock:-qty}},{session});if(!p)fail('Product unavailable or insufficient stock');if(!Number.isInteger(qty*(p.unit==='kg'?4:1)))fail('Invalid quantity increment');items.push({product:p.id,name:p.name,unit:p.unit,quantity:qty,price:p.price});total+=Math.round(p.price*qty*100)/100} [order]=await Order.create([{user:q.user.id,name:q.user.name,phone:b.phone,address:b.address,location:s.name,window:s.start+' - '+s.end,date:sunday(),items,total:Math.round(total*100)/100}],{session})})}finally{await session.endSession()}r.json(order)}));
-app.get('/api/orders',auth,wrap(async(q,r)=>r.json(await Order.find({user:q.user.id}).sort('-createdAt'))));app.get('/api/admin/orders',auth,admin,wrap(async(q,r)=>r.json(await Order.find().sort('date location createdAt'))));
-const stages=['Pending','Confirmed','Preparing','Out for delivery','On the way to your house','Arrived','Delivered'];
-app.patch('/api/admin/orders/:id/status',auth,admin,wrap(async(q,r)=>{const status=q.body.status;if(!stages.includes(status))fail('Invalid status');const o=await Order.findById(q.params.id);if(!o)fail('Order not found');if(stages.indexOf(status)!==stages.indexOf(o.status)+1)fail('Select next status');const message=status==='On the way to your house'?'We are heading to your house. Please be ready.':`Your order: ${status}`;let updated;await mongoose.connection.transaction(async session=>{updated=await Order.findOneAndUpdate({_id:o.id,status:o.status},{$set:{status}},{new:true,session});if(!updated)fail('Order changed; refresh',409);await Notification.create([{user:o.user,message}],{session});});if(pushReady){const subs=await Subscription.find({user:o.user});await Promise.allSettled(subs.map(async s=>{try{await push.sendNotification({endpoint:s.endpoint,keys:s.keys},JSON.stringify({title:'Fresh Meat Shop',body:message}))}catch(e){if([404,410].includes(e.statusCode))await s.deleteOne()}}))}r.json(updated)}));
+import mongoose from "mongoose";
+
+import { auth, admin } from "../middleware/auth.js";
+import { wrap, fail } from "../middleware/errors.js";
+
+import { push, pushReady } from "../services/push.js";
+import { sunday } from "../services/deliverySchedule.js";
+
+import Product from "../models/Product.js";
+import Schedule from "../models/Schedule.js";
+import Order from "../models/Order.js";
+import Notification from "../models/Notification.js";
+import Subscription from "../models/Subscription.js";
+
+import User from "../models/User.js";
+/* =========================================
+   DELIVERY STATUS
+========================================= */
+
+const stages = [
+    "Pending",
+    "Confirmed",
+    "Preparing",
+    "Out for delivery",
+    "On the way to your house",
+    "Arrived",
+    "Delivered"
+];
+
+
+/* =========================================
+   DELIVERY NOTIFICATION MESSAGES
+========================================= */
+
+const messages = {
+
+    Pending:
+        "Your order has been successfully placed.",
+
+    Confirmed:
+        "Your order has been confirmed for Sunday delivery.",
+
+    Preparing:
+        "We are preparing your meat products.",
+
+    "Out for delivery":
+        "Your order is out for delivery.",
+
+    "On the way to your house":
+        "We are heading to your house. Please be ready.",
+
+    Arrived:
+        "We have arrived at your delivery location.",
+
+    Delivered:
+        "Your order has been delivered. Thank you for ordering!"
+
+};
+
+
+/* =========================================
+   SEND PUSH NOTIFICATION
+========================================= */
+
+async function sendPushNotification(userId, message) {
+
+    if (!pushReady) return;
+
+    try {
+
+        const subscriptions = await Subscription.find({
+            user: userId
+        });
+
+        await Promise.allSettled(
+
+            subscriptions.map(async subscription => {
+
+                try {
+
+                    await push.sendNotification(
+
+                        {
+                            endpoint: subscription.endpoint,
+                            keys: subscription.keys
+                        },
+
+                        JSON.stringify({
+                            title: "Fresh Meat Shop",
+                            body: message
+                        })
+
+                    );
+
+                } catch (error) {
+
+                    // Remove expired subscriptions
+
+                    if ([404, 410].includes(error.statusCode)) {
+
+                        await subscription.deleteOne();
+
+                    } else {
+
+                        console.warn(
+                            "Push notification failed:",
+                            error.statusCode || error.name
+                        );
+
+                    }
+
+                }
+
+            })
+
+        );
+
+    } catch (error) {
+
+        console.warn(
+            "Unable to send push notifications:",
+            error.name
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   REGISTER ORDER ROUTES
+========================================= */
+
+export default function register(app) {
+
+    /* ====================================
+       CUSTOMER: PLACE ORDER
+    ==================================== */
+
+    app.post(
+
+        "/api/orders",
+
+        auth,
+
+        wrap(async (req, res) => {
+
+            const body = req.body || {};
+
+
+            // Prevent admin accounts from placing orders
+
+            if (req.user.role === "admin") {
+
+                fail("Customer account required", 403);
+
+            }
+
+
+            /* VALIDATE DELIVERY ADDRESS */
+
+            if (
+                typeof body.address !== "string" ||
+                !body.address.trim() ||
+                body.address.length > 1000
+            ) {
+
+                fail("Enter a complete delivery address");
+
+            }
+
+
+            /* VALIDATE CONTACT NUMBER */
+
+            const phone = typeof body.phone === "string"
+
+                ? body.phone.replace(/[\s-]/g, "")
+
+                : "";
+
+            if (!/^(09\d{9}|\+639\d{9})$/.test(phone)) {
+
+                fail("Enter a valid Philippine mobile number");
+
+            }
+
+
+            /* VALIDATE DELIVERY LOCATION */
+
+            if (!mongoose.isValidObjectId(body.schedule)) {
+
+                fail("Select a valid delivery area");
+
+            }
+
+
+            /* VALIDATE ORDER ITEMS */
+
+            if (
+                !Array.isArray(body.items) ||
+                !body.items.length ||
+                body.items.length > 100
+            ) {
+
+                fail("Your shopping cart is empty or invalid");
+
+            }
+
+
+            /* COMBINE DUPLICATE PRODUCTS */
+
+            const requestedProducts = new Map();
+
+            for (const item of body.items) {
+
+                if (
+                    !item ||
+                    !mongoose.isValidObjectId(item.product)
+                ) {
+
+                    fail("Invalid product");
+
+                }
+
+                const quantity = Number(item.quantity);
+
+                if (
+                    !Number.isFinite(quantity) ||
+                    quantity <= 0 ||
+                    quantity > 1000 ||
+                    !Number.isInteger(quantity * 4)
+                ) {
+
+                    fail("Invalid product quantity");
+
+                }
+
+                const id = String(item.product).toLowerCase();
+
+                const combinedQuantity =
+                    (requestedProducts.get(id) || 0) +
+                    quantity;
+
+                if (combinedQuantity > 1000) {
+
+                    fail("Product quantity exceeds the limit");
+
+                }
+
+                requestedProducts.set(
+                    id,
+                    combinedQuantity
+                );
+
+            }
+
+
+            /* =================================
+               DATABASE TRANSACTION
+            ================================= */
+
+            const session = await mongoose.startSession();
+
+            let order;
+
+            try {
+
+                await session.withTransaction(async () => {
+
+                    /* CHECK DELIVERY SCHEDULE */
+
+                    const schedule = await Schedule.findOne({
+
+                        _id: body.schedule,
+
+                        available: true
+
+                    }).session(session);
+
+                    if (!schedule) {
+
+                        fail(
+                            "This delivery area is currently unavailable"
+                        );
+
+                    }
+
+
+                    /* ORDER ITEMS */
+
+                    const items = [];
+
+                    let totalCents = 0;
+
+
+                    /* CHECK PRODUCTS AND INVENTORY */
+
+                    for (
+                        const [productId, quantity]
+                        of requestedProducts
+                    ) {
+
+                        const product = await Product.findOne({
+
+                            _id: productId,
+
+                            available: true
+
+                        }).session(session);
+
+                        if (!product) {
+
+                            fail("Product is unavailable");
+
+                        }
+
+
+                        /* VALIDATE SELLING UNIT */
+
+                        const multiplier =
+                            product.unit === "kg" ? 4 : 1;
+
+                        if (
+                            !Number.isInteger(
+                                quantity * multiplier
+                            )
+                        ) {
+
+                            fail(
+                                `Invalid quantity for ${product.name}`
+                            );
+
+                        }
+
+
+                        /* VALIDATE PRODUCT PRICE */
+
+                        const price = Number(product.price);
+
+                        if (
+                            !Number.isFinite(price) ||
+                            price <= 0
+                        ) {
+
+                            fail(
+                                `Invalid price for ${product.name}`
+                            );
+
+                        }
+
+
+                        /* DEDUCT AVAILABLE STOCK */
+
+                        const updatedProduct =
+                            await Product.findOneAndUpdate(
+
+                                {
+                                    _id: productId,
+
+                                    available: true,
+
+                                    stock: {
+                                        $gte: quantity
+                                    }
+                                },
+
+                                {
+                                    $inc: {
+                                        stock: -quantity
+                                    }
+                                },
+
+                                {
+                                    session,
+
+                                    new: true
+                                }
+
+                            );
+
+                        if (!updatedProduct) {
+
+                            fail(
+                                `Insufficient stock for ${product.name}`
+                            );
+
+                        }
+
+
+                        /* SAVE PRODUCT SNAPSHOT */
+
+                        items.push({
+
+                            product: product._id,
+
+                            name: product.name,
+
+                            unit: product.unit,
+
+                            quantity,
+
+                            price
+
+                        });
+
+
+                        /* CALCULATE ORDER TOTAL */
+
+                        totalCents += Math.round(
+                            price * quantity * 100
+                        );
+
+                    }
+
+
+                    /* CREATE ORDER */
+
+                    [order] = await Order.create(
+
+                        [{
+
+                            user: req.user.id,
+
+                            name: req.user.name,
+
+                            phone,
+
+                            address: body.address.trim(),
+
+                            location: schedule.name,
+
+                            window:
+                                `${schedule.start} - ${schedule.end}`,
+
+                            date: sunday(),
+
+                            items,
+
+                            total: totalCents / 100,
+
+                            status: "Pending"
+
+                        }],
+
+                        { session }
+
+                    );
+                    /* SAVE CUSTOMER DELIVERY INFORMATION */
+
+const savedCustomer = await User.updateOne(
+
+    {
+        _id: req.user.id,
+        role: "customer"
+    },
+
+    {
+        $set: {
+            delivery: {
+                phone,
+                address: body.address.trim(),
+                schedule: schedule._id,
+                updatedAt: new Date()
+            }
+        }
+    },
+
+    {
+        session,
+        runValidators: true
+    }
+
+);
+
+if (savedCustomer.matchedCount !== 1) {
+
+    fail("Customer account not found", 404);
+
+}
+
+                    /* CREATE CUSTOMER NOTIFICATION */
+
+                    await Notification.create(
+
+                        [{
+
+                            user: req.user.id,
+
+                            message: messages.Pending
+
+                        }],
+
+                        { session }
+
+                    );
+
+                });
+
+            } finally {
+
+                await session.endSession();
+
+            }
+
+
+            /* RETURN SUCCESSFUL ORDER */
+
+            res.json(order);
+
+        })
+
+    );
+
+
+    /* ====================================
+       CUSTOMER: VIEW OWN ORDERS
+    ==================================== */
+
+    app.get(
+
+        "/api/orders",
+
+        auth,
+
+        wrap(async (req, res) => {
+
+            const orders = await Order.find({
+
+                user: req.user.id
+
+            }).sort("-createdAt");
+
+            res.json(orders);
+
+        })
+
+    );
+
+
+    /* ====================================
+       ADMIN: VIEW ALL ORDERS
+    ==================================== */
+
+    app.get(
+
+        "/api/admin/orders",
+
+        auth,
+
+        admin,
+
+        wrap(async (req, res) => {
+
+            const orders = await Order.find()
+
+                .sort("date location createdAt");
+
+            res.json(orders);
+
+        })
+
+    );
+
+
+    /* ====================================
+       ADMIN: UPDATE DELIVERY STATUS
+    ==================================== */
+
+    app.patch(
+
+        "/api/admin/orders/:id/status",
+
+        auth,
+
+        admin,
+
+        wrap(async (req, res) => {
+
+            const status = req.body?.status;
+
+
+            /* VALIDATE ORDER ID */
+
+            if (!mongoose.isValidObjectId(req.params.id)) {
+
+                fail("Invalid order ID");
+
+            }
+
+
+            /* VALIDATE DELIVERY STATUS */
+
+            if (!stages.includes(status)) {
+
+                fail("Invalid delivery status");
+
+            }
+
+
+            /* FIND CUSTOMER ORDER */
+
+            const order = await Order.findById(
+                req.params.id
+            );
+
+            if (!order) {
+
+                fail("Order not found", 404);
+
+            }
+
+
+            /* CHECK NEXT DELIVERY STATUS */
+
+            const currentIndex = stages.indexOf(
+                order.status
+            );
+
+            const nextIndex = stages.indexOf(status);
+
+            if (
+                currentIndex < 0 ||
+                nextIndex !== currentIndex + 1
+            ) {
+
+                fail("Select the next delivery status");
+
+            }
+
+
+            const message = messages[status];
+
+            let updatedOrder;
+
+
+            /* UPDATE ORDER AND NOTIFICATION */
+
+            await mongoose.connection.transaction(
+
+                async session => {
+
+                    updatedOrder =
+                        await Order.findOneAndUpdate(
+
+                            {
+                                _id: order._id,
+
+                                status: order.status
+                            },
+
+                            {
+                                $set: {
+                                    status
+                                }
+                            },
+
+                            {
+                                new: true,
+
+                                session
+                            }
+
+                        );
+
+                    if (!updatedOrder) {
+
+                        fail(
+                            "Order changed. Please refresh.",
+                            409
+                        );
+
+                    }
+
+
+                    /* SAVE NOTIFICATION IN MONGODB */
+
+                    await Notification.create(
+
+                        [{
+
+                            user: order.user,
+
+                            message
+
+                        }],
+
+                        { session }
+
+                    );
+
+                }
+
+            );
+
+
+            /* SEND CUSTOMER PHONE NOTIFICATION */
+
+            await sendPushNotification(
+
+                order.user,
+
+                message
+
+            );
+
+
+            /* RETURN UPDATED ORDER */
+
+            res.json(updatedOrder);
+
+        })
+
+    );
+
 }
