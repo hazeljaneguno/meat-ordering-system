@@ -1,17 +1,635 @@
-import React,{useState,useEffect} from 'react';
-import {api,session,setSession} from './services/api';
-import {money,stages,blank} from './utils/constants';
-import {enable as enablePush} from './services/push';
-import Header from './components/Header';
+import React, {
+    useState,
+    useEffect,
+    useCallback,
+    useMemo
+} from "react";
+
+
+/* ========================================
+   SERVICES
+======================================== */
+
+import {
+    api,
+    session,
+    setSession
+} from "./services/api";
+
+import {
+    enable as enablePush
+} from "./services/push";
+
+import { blank } from "./utils/constants";
+
+
+/* ========================================
+   SHARED COMPONENTS
+======================================== */
+
+import Header from "./components/Header";
+import Orders from "./components/Orders";
+
+
+/* ========================================
+   AUTHENTICATION
+======================================== */
+
 import Login from "./auth/Login";
+
+
+/* ========================================
+   CUSTOMER PAGES
+======================================== */
+
 import Shop from "./customer/Shop";
 import Cart from "./customer/Cart";
+import Notifications from "./customer/Notifications";
+
+
+/* ========================================
+   ADMIN PAGES
+======================================== */
+
 import Dashboard from "./admin/Dashboard";
 import Products from "./admin/Products";
 import Schedules from "./admin/Schedules";
-import Orders from "./components/Orders";
-import Notifications from "./customer/Notifications";
-function App(){const [user,U]=useState(session),[tab,T]=useState('Shop'),[products,P]=useState([]),[schedules,S]=useState([]),[orders,O]=useState([]),[notes,N]=useState([]),[cart,C]=useState({}),[error,E]=useState(''),[register,R]=useState(false),[edit,D]=useState(blank),[sched,H]=useState({name:'',start:'08:00',end:'09:00',available:true});const admin=user?.role==='admin';const run=async f=>{E('');try{await f()}catch(e){E(e.message)}};async function refresh(){P(await api(admin?'/admin/products':'/products'));S(await api(admin?'/admin/schedules':'/schedules'));if(user){O(await api(admin?'/admin/orders':'/orders'));N(await api('/notifications'))}}useEffect(()=>{run(refresh);const t=setInterval(()=>refresh().catch(()=>{}),10000);return()=>clearInterval(t)},[user]);useEffect(()=>{T(admin?'Dashboard':'Shop')},[user]);const entries=Object.entries(cart).map(([id,quantity])=>({p:products.find(p=>p._id===id),quantity})).filter(x=>x.p&&x.quantity>0);const total=entries.reduce((s,x)=>s+x.p.price*x.quantity,0);const enable=()=>enablePush(E);
-const pageProps={user,U,tab,T,products,P,schedules,S,orders,O,notes,N,cart,C,error,E,register,R,edit,D,sched,H,admin,run,refresh,entries,total,enable};
-return <><Header {...pageProps}/><main>{error&&<aside>{error}</aside>}<Login {...pageProps}/><Shop {...pageProps}/><Cart {...pageProps}/><Dashboard {...pageProps}/><Products {...pageProps}/><Schedules {...pageProps}/><Orders {...pageProps}/><Notifications {...pageProps}/></main></>}
-export default App;
+
+
+/* ========================================
+   APPLICATION
+======================================== */
+
+export default function App() {
+
+    /* ====================================
+       AUTHENTICATION STATE
+    ==================================== */
+
+    const [user, U] = useState(session);
+
+    const [register, R] = useState(false);
+
+    const admin = user?.role === "admin";
+
+
+    /* ====================================
+       NAVIGATION STATE
+    ==================================== */
+
+    const [tab, T] = useState(
+        session?.role === "admin"
+            ? "Dashboard"
+            : "Shop"
+    );
+
+
+    /* ====================================
+       DATABASE STATE
+    ==================================== */
+
+    const [products, P] = useState([]);
+
+    const [schedules, S] = useState([]);
+
+    const [orders, O] = useState([]);
+
+    const [notes, N] = useState([]);
+
+
+    /* ====================================
+       SHOPPING CART
+    ==================================== */
+
+    const [cart, C] = useState({});
+
+
+    /* ====================================
+       APPLICATION STATUS
+    ==================================== */
+
+    const [error, E] = useState("");
+
+    const [loading, setLoading] = useState(true);
+
+
+    /* ====================================
+       ADMIN PRODUCT FORM
+    ==================================== */
+
+    const [edit, D] = useState({
+        ...blank
+    });
+
+
+    /* ====================================
+       ADMIN DELIVERY FORM
+    ==================================== */
+
+    const [sched, H] = useState({
+
+        name: "",
+
+        start: "08:00",
+
+        end: "09:00",
+
+        available: true
+
+    });
+
+
+    /* ====================================
+       API ERROR HANDLER
+    ==================================== */
+
+    const run = useCallback(async (action) => {
+
+        E("");
+
+        try {
+
+            return await action();
+
+        } catch (error) {
+
+            E(
+                error.message ||
+                "Something went wrong. Please try again."
+            );
+
+            return undefined;
+
+        }
+
+    }, []);
+
+
+    /* ====================================
+       REFRESH APPLICATION DATA
+    ==================================== */
+
+    const refresh = useCallback(async (
+        isCurrent = () => true
+    ) => {
+
+        const productPath = admin
+            ? "/admin/products"
+            : "/products";
+
+        const schedulePath = admin
+            ? "/admin/schedules"
+            : "/schedules";
+
+
+        // Load products and delivery schedules
+
+        const requests = [
+
+            api(productPath),
+
+            api(schedulePath)
+
+        ];
+
+
+        // Load private account data
+
+        if (user) {
+
+            requests.push(
+
+                api(
+                    admin
+                        ? "/admin/orders"
+                        : "/orders"
+                ),
+
+                api("/notifications")
+
+            );
+
+        }
+
+
+        const [
+            productData,
+            scheduleData,
+            orderData,
+            notificationData
+        ] = await Promise.all(requests);
+
+
+        // Ignore outdated requests
+
+        if (!isCurrent()) return;
+
+
+        P(productData || []);
+
+        S(scheduleData || []);
+
+        O(orderData || []);
+
+        N(notificationData || []);
+
+    }, [user, admin]);
+
+
+    /* ====================================
+       AUTOMATIC DATA REFRESH
+    ==================================== */
+
+    useEffect(() => {
+
+        let active = true;
+
+        let refreshing = false;
+
+
+        async function load(initial = false) {
+
+            if (!active || refreshing) return;
+
+            refreshing = true;
+
+            if (initial) {
+                setLoading(true);
+            }
+
+            try {
+
+                await refresh(() => active);
+
+            } catch (error) {
+
+                if (active && initial) {
+
+                    E(
+                        error.message ||
+                        "Unable to load application data."
+                    );
+
+                }
+
+            } finally {
+
+                refreshing = false;
+
+                if (active) {
+                    setLoading(false);
+                }
+
+            }
+
+        }
+
+
+        // Load immediately
+
+        load(true);
+
+
+        // Refresh every 10 seconds
+
+        const timer = setInterval(() => {
+
+            if (document.visibilityState === "visible") {
+                load();
+            }
+
+        }, 10000);
+
+
+        // Clean up when account changes
+
+        return () => {
+
+            active = false;
+
+            clearInterval(timer);
+
+        };
+
+    }, [refresh]);
+
+
+    /* ====================================
+       ACCOUNT NAVIGATION
+    ==================================== */
+
+    useEffect(() => {
+
+        T(
+            admin
+                ? "Dashboard"
+                : "Shop"
+        );
+
+    }, [user, admin]);
+
+
+    /* ====================================
+       UPDATE USER SESSION
+    ==================================== */
+
+    function updateUser(account) {
+
+        setSession(account);
+
+        U(account);
+
+        // Clear previous account information
+
+        O([]);
+
+        N([]);
+
+        P([]);
+
+        S([]);
+
+        if (!account || account.role === "admin") {
+            C({});
+        }
+
+        E("");
+
+    }
+
+
+    /* ====================================
+       SHOPPING CART ITEMS
+    ==================================== */
+
+    const entries = useMemo(() => {
+
+        return Object.entries(cart)
+
+            .map(([id, quantity]) => ({
+
+                p: products.find(
+                    product => product._id === id
+                ),
+
+                quantity: Number(quantity)
+
+            }))
+
+            .filter(item =>
+
+                item.p &&
+
+                item.p.available !== false &&
+
+                Number.isFinite(item.quantity) &&
+
+                item.quantity > 0
+
+            );
+
+    }, [cart, products]);
+
+
+    /* ====================================
+       TOTAL ORDER AMOUNT
+    ==================================== */
+
+    const total = useMemo(() => {
+
+        return entries.reduce(
+
+            (sum, item) =>
+
+                sum +
+                Number(item.p.price) *
+                item.quantity,
+
+            0
+
+        );
+
+    }, [entries]);
+
+
+    /* ====================================
+       ENABLE PHONE NOTIFICATIONS
+    ==================================== */
+
+    function enable() {
+
+        return run(async () => {
+
+            await enablePush(E);
+
+        });
+
+    }
+
+
+    /* ====================================
+       SHARED PAGE PROPERTIES
+    ==================================== */
+
+    const pageProps = {
+
+        // Authentication
+
+        user,
+
+        U: updateUser,
+
+        admin,
+
+        register,
+
+        R,
+
+
+        // Navigation
+
+        tab,
+
+        T,
+
+
+        // Products
+
+        products,
+
+        P,
+
+        edit,
+
+        D,
+
+
+        // Delivery schedules
+
+        schedules,
+
+        S,
+
+        sched,
+
+        H,
+
+
+        // Orders
+
+        orders,
+
+        O,
+
+
+        // Notifications
+
+        notes,
+
+        N,
+
+        enable,
+
+
+        // Shopping cart
+
+        cart,
+
+        C,
+
+        entries,
+
+        total,
+
+
+        // Application status
+
+        error,
+
+        E,
+
+        loading,
+
+
+        // API functions
+
+        run,
+
+        refresh
+
+    };
+
+
+    /* ====================================
+       APPLICATION INTERFACE
+    ==================================== */
+
+    return (
+
+        <>
+
+            <Header {...pageProps} />
+
+            <main className="app-main">
+
+                {/* STATUS MESSAGE */}
+
+                {error && (
+
+                    <aside
+                        className="app-message"
+                        role="status"
+                    >
+
+                        <span>{error}</span>
+
+                        <button
+                            type="button"
+                            className="message-close"
+                            aria-label="Close message"
+                            onClick={() => E("")}
+                        >
+                            ×
+                        </button>
+
+                    </aside>
+
+                )}
+
+
+                {/* LOADING */}
+
+                {loading && tab !== "Login" && (
+
+                    <div
+                        className="app-loading"
+                        role="status"
+                    >
+
+                        <div className="loading-spinner" />
+
+                        <span>Loading...</span>
+
+                    </div>
+
+                )}
+
+
+                {/* AUTHENTICATION */}
+
+                <Login {...pageProps} />
+
+
+                {/* CUSTOMER PAGES */}
+
+                {!admin && (
+
+                    <>
+
+                        <Shop {...pageProps} />
+
+                        <Cart {...pageProps} />
+
+                    </>
+
+                )}
+
+
+                {/* ADMIN PAGES */}
+
+                {admin && (
+
+                    <>
+
+                        <Dashboard {...pageProps} />
+
+                        <Products {...pageProps} />
+
+                        <Schedules {...pageProps} />
+
+                    </>
+
+                )}
+
+
+                {/* AUTHENTICATED PAGES */}
+
+                {user && (
+
+                    <>
+
+                        <Orders {...pageProps} />
+
+                        <Notifications {...pageProps} />
+
+                    </>
+
+                )}
+
+            </main>
+
+        </>
+
+    );
+
+}

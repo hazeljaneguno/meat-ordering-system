@@ -1,0 +1,592 @@
+/* ========================================
+   DASHBOARD PAGE
+======================================== */
+
+.dashboard-page {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+
+/* ========================================
+   DASHBOARD HEADER
+======================================== */
+
+.dashboard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.dashboard-heading h1 {
+    margin: 0 0 8px;
+    color: #222;
+    font-size: 28px;
+}
+
+.dashboard-heading p {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+.dashboard-date {
+    padding: 10px 16px;
+
+    background: #fff;
+    color: #666;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   STATISTICS GRID
+======================================== */
+
+.dashboard-stats {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 16px;
+}
+
+
+/* ========================================
+   STATISTIC CARDS
+======================================== */
+
+.dashboard-page .dashboard-stat-card {
+    display: flex;
+    align-items: center;
+
+    gap: 16px;
+
+    width: 100%;
+    min-width: 0;
+    padding: 22px;
+
+    background: #fff;
+    color: #222;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+
+    text-align: left;
+    cursor: pointer;
+
+    box-shadow: 0 3px 12px #00000006;
+
+    transition:
+        transform 0.2s,
+        box-shadow 0.2s;
+}
+
+.dashboard-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px #00000010;
+}
+
+.dashboard-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 52px;
+    height: 52px;
+
+    border-radius: 12px;
+
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.dashboard-stat-icon.green {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.dashboard-stat-icon.blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.dashboard-stat-icon.orange {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.dashboard-stat-icon.purple {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.dashboard-stat-icon.red {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.dashboard-stat-icon.gray {
+    background: #f3f4f6;
+    color: #666;
+}
+
+.dashboard-stat-info {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    gap: 8px;
+}
+
+.dashboard-stat-info span {
+    color: #777;
+    font-size: 13px;
+}
+
+.dashboard-stat-info strong {
+    color: #222;
+    font-size: 25px;
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   DASHBOARD PANELS
+======================================== */
+
+.dashboard-panel {
+    min-width: 0;
+
+    padding: 24px;
+
+    background: #fff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+
+    box-shadow: 0 3px 12px #00000005;
+}
+
+.dashboard-panel h2 {
+    margin: 0 0 8px;
+    font-size: 19px;
+}
+
+.dashboard-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.dashboard-panel-heading p {
+    margin: 0;
+    color: #888;
+    font-size: 13px;
+}
+
+.dashboard-panel-heading > span {
+    font-size: 24px;
+}
+
+
+/* ========================================
+   QUICK ACTIONS
+======================================== */
+
+.dashboard-actions {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.dashboard-actions button {
+    min-height: 44px;
+
+    padding: 12px;
+
+    background: #fff7ed;
+    color: #b91c1c;
+
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.dashboard-actions button:first-child {
+    background: #b91c1c;
+    color: #fff;
+    border-color: #b91c1c;
+}
+
+.dashboard-actions button:hover {
+    opacity: 0.85;
+}
+
+
+/* ========================================
+   DASHBOARD COLUMNS
+======================================== */
+
+.dashboard-columns {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    align-items: start;
+    gap: 20px;
+}
+
+
+/* ========================================
+   DELIVERY CARDS
+======================================== */
+
+.dashboard-panel .dashboard-delivery-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 14px;
+
+    padding: 16px;
+    margin-bottom: 12px;
+
+    background: #fff7ed;
+
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+}
+
+.dashboard-delivery-name,
+.dashboard-delivery-total {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.dashboard-delivery-name strong {
+    color: #9a3412;
+    font-size: 14px;
+}
+
+.dashboard-delivery-name span {
+    color: #777;
+    font-size: 12px;
+}
+
+.dashboard-delivery-total {
+    text-align: right;
+}
+
+.dashboard-delivery-total strong {
+    font-size: 14px;
+}
+
+.dashboard-delivery-total span {
+    color: #15803d;
+    font-size: 13px;
+}
+
+
+/* ========================================
+   INVENTORY ALERTS
+======================================== */
+
+.dashboard-stock-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    padding: 15px 0;
+
+    border-bottom: 1px solid #eee;
+}
+
+.dashboard-stock-item > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.dashboard-stock-item strong {
+    font-size: 14px;
+}
+
+.dashboard-stock-item small {
+    color: #888;
+    font-size: 12px;
+}
+
+.stock-low,
+.stock-out {
+    padding: 6px 10px;
+
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.stock-low {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.stock-out {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+
+/* ========================================
+   VIEW BUTTON
+======================================== */
+
+.dashboard-panel .dashboard-view-button {
+    width: auto;
+
+    padding: 10px 0;
+
+    background: transparent;
+    color: #b91c1c;
+
+    border: none;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+
+/* ========================================
+   RECENT ORDERS TABLE
+======================================== */
+
+.dashboard-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-table {
+    width: 100%;
+    min-width: 700px;
+
+    border-collapse: collapse;
+
+    text-align: left;
+    font-size: 13px;
+}
+
+.dashboard-table th {
+    padding: 14px;
+
+    background: #f9fafb;
+    color: #666;
+
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+.dashboard-table td {
+    padding: 16px 14px;
+
+    border-bottom: 1px solid #eee;
+}
+
+.dashboard-table tbody tr:hover {
+    background: #fafafa;
+}
+
+
+/* ========================================
+   ORDER STATUS
+======================================== */
+
+.dashboard-status {
+    display: inline-block;
+
+    padding: 6px 10px;
+
+    background: #f3f4f6;
+    color: #666;
+
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+.dashboard-status.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.dashboard-status.confirmed {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.dashboard-status.preparing {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+.dashboard-status.out-for-delivery,
+.dashboard-status.on-the-way,
+.dashboard-status.on-the-way-to-your-house {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.dashboard-status.delivered,
+.dashboard-status.arrived {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.dashboard-status.cancelled,
+.dashboard-status.rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+
+/* ========================================
+   EMPTY STATE
+======================================== */
+
+.dashboard-empty {
+    padding: 30px 12px;
+    text-align: center;
+}
+
+.dashboard-empty strong {
+    color: #15803d;
+}
+
+.dashboard-empty p {
+    color: #888;
+    font-size: 13px;
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+
+    .dashboard-stats {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-actions {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .dashboard-page {
+        gap: 16px;
+    }
+
+    .dashboard-heading h1 {
+        font-size: 23px;
+    }
+
+    .dashboard-heading p {
+        font-size: 12px;
+    }
+
+    .dashboard-stats {
+        gap: 10px;
+    }
+
+    .dashboard-page .dashboard-stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .dashboard-stat-icon {
+        width: 40px;
+        height: 40px;
+
+        font-size: 20px;
+    }
+
+    .dashboard-stat-info span {
+        font-size: 11px;
+    }
+
+    .dashboard-stat-info strong {
+        font-size: 20px;
+    }
+
+    .dashboard-panel {
+        padding: 15px;
+    }
+
+    .dashboard-panel h2 {
+        font-size: 17px;
+    }
+
+    .dashboard-delivery-name strong,
+    .dashboard-delivery-total strong {
+        font-size: 12px;
+    }
+
+    .dashboard-delivery-name span {
+        font-size: 11px;
+    }
+
+}

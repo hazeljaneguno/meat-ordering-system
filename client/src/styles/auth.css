@@ -1,0 +1,229 @@
+/* ========================================
+   AUTH CONTAINER
+======================================== */
+
+.auth-container {
+    width: 100%;
+    min-height: 75vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+}
+
+
+/* ========================================
+   AUTH FORM
+======================================== */
+
+.auth-container .auth-form {
+    width: 100%;
+    max-width: 420px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    padding: 32px;
+
+    background: #ffffff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+
+    box-shadow: 0 8px 30px #0000000d;
+}
+
+
+/* ========================================
+   HEADING
+======================================== */
+
+.auth-heading {
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.auth-heading h1 {
+    color: #b91c1c;
+    font-size: 26px;
+    margin: 0 0 20px;
+}
+
+.auth-heading h2 {
+    color: #222222;
+    font-size: 23px;
+    margin: 0 0 8px;
+}
+
+.auth-heading p {
+    color: #777777;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+
+/* ========================================
+   INPUT FIELDS
+======================================== */
+
+.auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.auth-field label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333333;
+}
+
+.auth-form .auth-field input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+
+    box-sizing: border-box;
+
+    padding: 0 14px;
+
+    font-size: 15px;
+
+    background: #fafafa;
+
+    border: 1px solid #dddddd;
+    border-radius: 9px;
+
+    outline: none;
+
+    transition: border-color 0.2s,
+                box-shadow 0.2s;
+}
+
+.auth-form .auth-field input:focus {
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px #b91c1c15;
+}
+
+
+/* ========================================
+   PASSWORD
+======================================== */
+
+.password-field {
+    position: relative;
+    width: 100%;
+}
+
+.auth-form .password-field input {
+    padding-right: 70px;
+}
+
+.auth-form .password-toggle {
+    position: absolute;
+
+    top: 50%;
+    right: 12px;
+
+    transform: translateY(-50%);
+
+    width: auto;
+    padding: 4px;
+
+    border: none;
+    background: transparent;
+
+    color: #777777;
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+
+/* ========================================
+   SUBMIT BUTTON
+======================================== */
+
+.auth-form .auth-submit {
+    width: 100%;
+    height: 48px;
+
+    border: none;
+    border-radius: 9px;
+
+    background: #b91c1c;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: background 0.2s;
+}
+
+.auth-form .auth-submit:hover {
+    background: #991b1b;
+}
+
+.auth-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   SWITCH LOGIN / REGISTER
+======================================== */
+
+.auth-switch {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    font-size: 14px;
+    color: #777777;
+}
+
+.auth-form .auth-switch button {
+    width: auto;
+
+    padding: 4px;
+
+    border: none;
+    background: transparent;
+
+    color: #b91c1c;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .auth-container {
+        padding: 16px;
+    }
+
+    .auth-container .auth-form {
+        padding: 24px 20px;
+        border-radius: 14px;
+    }
+
+    .auth-heading h1 {
+        font-size: 23px;
+    }
+
+}

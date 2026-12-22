@@ -1,0 +1,753 @@
+/* ========================================
+   SCHEDULES PAGE
+======================================== */
+
+.schedules-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+
+/* ========================================
+   PAGE HEADING
+======================================== */
+
+.schedules-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.schedules-heading h1 {
+    margin: 0 0 6px;
+    font-size: 27px;
+    color: #222;
+}
+
+.schedules-heading p {
+    margin: 0;
+    color: #777;
+    font-size: 14px;
+}
+
+.schedules-heading .add-schedule-button {
+    width: auto;
+    padding: 12px 20px;
+
+    background: #b91c1c;
+    color: #fff;
+
+    border: none;
+    border-radius: 9px;
+
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+
+/* ========================================
+   WEEKLY DELIVERY BANNER
+======================================== */
+
+.weekly-delivery-banner {
+    display: flex;
+    align-items: center;
+
+    gap: 18px;
+    padding: 24px;
+    margin-bottom: 24px;
+
+    background: linear-gradient(
+        120deg,
+        #7f1d1d,
+        #b91c1c
+    );
+
+    color: #fff;
+    border-radius: 14px;
+}
+
+.weekly-delivery-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 60px;
+    height: 60px;
+
+    background: #ffffff20;
+    border-radius: 12px;
+
+    font-size: 30px;
+}
+
+.weekly-delivery-banner h3 {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: 22px;
+}
+
+.weekly-delivery-banner p {
+    margin: 0 0 8px;
+
+    color: #fee2e2;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.weekly-delivery-banner small {
+    color: #fecaca;
+    font-size: 11px;
+}
+
+
+/* ========================================
+   SCHEDULE TABS
+======================================== */
+
+.schedule-tabs {
+    display: flex;
+    gap: 10px;
+
+    margin-bottom: 24px;
+
+    border-bottom: 1px solid #ddd;
+}
+
+.schedule-tabs button {
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+    width: auto;
+    padding: 14px 20px;
+
+    background: transparent;
+    color: #777;
+
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.schedule-tabs button.active {
+    color: #b91c1c;
+    border-bottom-color: #b91c1c;
+    font-weight: 600;
+}
+
+.schedule-tabs button span {
+    padding: 3px 8px;
+
+    background: #f3f4f6;
+    border-radius: 20px;
+
+    font-size: 11px;
+}
+
+.schedule-tabs button.active span {
+    background: #fee2e2;
+}
+
+
+/* ========================================
+   REMOVED LOCATION INFORMATION
+======================================== */
+
+.removed-schedule-info {
+    padding: 16px;
+    margin-bottom: 20px;
+
+    background: #fff7ed;
+    color: #9a3412;
+
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   SCHEDULE GRID
+======================================== */
+
+.schedule-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 20px;
+}
+
+
+/* ========================================
+   SCHEDULE CARD
+======================================== */
+
+.schedule-grid .schedule-card {
+    display: flex;
+    flex-direction: column;
+
+    gap: 18px;
+
+    min-width: 0;
+    padding: 22px;
+
+    background: #fff;
+
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+
+    box-shadow: 0 3px 12px #00000006;
+}
+
+.schedule-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+}
+
+.schedule-location-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    height: 48px;
+
+    background: #fee2e2;
+    border-radius: 12px;
+
+    font-size: 24px;
+}
+
+.schedule-card h2 {
+    margin: 0;
+
+    color: #222;
+    font-size: 21px;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   SCHEDULE STATUS
+======================================== */
+
+.schedule-status {
+    padding: 6px 10px;
+
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.schedule-status.available {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.schedule-status.removed {
+    background: #f3f4f6;
+    color: #666;
+}
+
+
+/* ========================================
+   DELIVERY DETAILS
+======================================== */
+
+.schedule-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+    gap: 8px;
+
+    font-size: 13px;
+}
+
+.schedule-detail span {
+    color: #777;
+}
+
+.schedule-detail strong {
+    color: #333;
+}
+
+
+/* ========================================
+   DELIVERY TIME
+======================================== */
+
+.schedule-time {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr) auto minmax(0, 1fr);
+
+    align-items: center;
+    gap: 10px;
+
+    padding: 16px;
+
+    background: #fff7ed;
+
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+}
+
+.schedule-time > div {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+}
+
+.schedule-time > div > span {
+    color: #888;
+    font-size: 11px;
+}
+
+.schedule-time strong {
+    color: #9a3412;
+    font-size: 17px;
+}
+
+.schedule-time-divider {
+    color: #c2410c;
+    font-size: 18px;
+}
+
+
+/* ========================================
+   SCHEDULE ACTIONS
+======================================== */
+
+.schedule-actions {
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 10px;
+    margin-top: auto;
+}
+
+.schedule-actions button {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.schedule-actions .edit-schedule-button {
+    background: #fff;
+    color: #555;
+
+    border: 1px solid #ddd;
+}
+
+.schedule-actions .remove-schedule-button {
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+}
+
+.schedule-actions .restore-schedule-button {
+    background: #16a34a;
+    color: #fff;
+
+    border: 1px solid #16a34a;
+}
+
+.schedule-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   MODAL OVERLAY
+======================================== */
+
+.schedule-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background: #00000066;
+    backdrop-filter: blur(3px);
+
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   SCHEDULE MODAL
+======================================== */
+
+.schedule-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 90dvh;
+
+    padding: 26px;
+
+    background: #fff;
+    border-radius: 18px;
+
+    box-shadow: 0 15px 50px #00000026;
+
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.schedule-modal-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.schedule-modal-heading h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+}
+
+.schedule-modal-heading p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.schedule-modal-heading .schedule-modal-close {
+    flex-shrink: 0;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    background: #f3f4f6;
+    color: #555;
+
+    border: none;
+    border-radius: 50%;
+
+    font-size: 24px;
+    cursor: pointer;
+}
+
+
+/* ========================================
+   SCHEDULE FORM
+======================================== */
+
+.schedule-modal .schedule-form {
+    display: flex;
+    flex-direction: column;
+
+    gap: 18px;
+    width: 100%;
+    padding: 0;
+
+    background: transparent;
+
+    border: none;
+    box-shadow: none;
+}
+
+.schedule-form label {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+    min-width: 0;
+
+    color: #333;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.schedule-form input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+
+    padding: 12px;
+
+    background: #fafafa;
+
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+
+    font-size: 14px;
+    outline: none;
+}
+
+.schedule-form input:focus {
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px #b91c1c12;
+}
+
+.schedule-form-row {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+}
+
+.schedule-fixed-day {
+    padding: 14px;
+
+    background: #f3f4f6;
+    color: #555;
+
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+
+/* ========================================
+   SCHEDULE PREVIEW
+======================================== */
+
+.schedule-preview {
+    display: flex;
+    flex-direction: column;
+
+    gap: 9px;
+    padding: 16px;
+
+    background: #fff7ed;
+
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+}
+
+.schedule-preview small {
+    color: #888;
+    font-size: 11px;
+}
+
+.schedule-preview strong {
+    color: #333;
+    font-size: 17px;
+}
+
+.schedule-preview span {
+    color: #777;
+    font-size: 12px;
+}
+
+.schedule-preview b {
+    color: #9a3412;
+    font-size: 15px;
+}
+
+
+/* ========================================
+   FORM ERROR
+======================================== */
+
+.schedule-form-error {
+    padding: 12px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* ========================================
+   FORM BUTTONS
+======================================== */
+
+.schedule-form-actions {
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 12px;
+    padding-top: 16px;
+
+    border-top: 1px solid #eee;
+}
+
+.schedule-form-actions button {
+    min-height: 45px;
+    padding: 12px;
+
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.schedule-form-actions .cancel-schedule-button {
+    background: #fff;
+    color: #555;
+
+    border: 1px solid #ddd;
+}
+
+.schedule-form-actions .save-schedule-button {
+    background: #b91c1c;
+    color: #fff;
+
+    border: 1px solid #b91c1c;
+}
+
+.schedule-form-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   EMPTY STATE
+======================================== */
+
+.schedules-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 12px;
+    padding: 50px 20px;
+
+    text-align: center;
+}
+
+.schedules-empty > span {
+    font-size: 48px;
+}
+
+.schedules-empty h3 {
+    margin: 0;
+}
+
+.schedules-empty p {
+    color: #777;
+    font-size: 14px;
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE
+======================================== */
+
+@media (max-width: 1000px) {
+
+    .schedule-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+
+    .schedule-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .schedules-heading h1 {
+        font-size: 23px;
+    }
+
+    .schedules-heading .add-schedule-button {
+        width: 100%;
+    }
+
+    .weekly-delivery-banner {
+        padding: 18px;
+        gap: 12px;
+    }
+
+    .weekly-delivery-icon {
+        width: 45px;
+        height: 45px;
+        font-size: 23px;
+    }
+
+    .weekly-delivery-banner h3 {
+        font-size: 18px;
+    }
+
+    .weekly-delivery-banner p {
+        font-size: 12px;
+    }
+
+    .schedule-grid .schedule-card {
+        padding: 18px;
+    }
+
+    .schedule-modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .schedule-modal {
+        max-width: none;
+        max-height: 92dvh;
+
+        padding: 22px;
+
+        border-radius: 20px 20px 0 0;
+    }
+
+    .schedule-form input {
+        font-size: 16px;
+    }
+
+}

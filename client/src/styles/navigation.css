@@ -1,6 +1,422 @@
-header{background:#991b1b;color:white;padding:18px 5%;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-header strong{font-size:23px}
-header div{margin-left:auto}
-nav{display:flex;gap:8px;overflow:auto;background:white;padding:12px 5%;position:sticky;top:0;z-index:2}
-nav button{background:#f5f5f4;color:#444;white-space:nowrap}
-nav .selected{background:#991b1b;color:white}
+/* ========================================
+   SITE HEADER
+======================================== */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+
+    width: 100%;
+
+    background: #ffffff;
+
+    box-shadow: 0 2px 12px #00000008;
+}
+
+
+/* ========================================
+   MAIN HEADER
+======================================== */
+
+.site-header .shop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 16px;
+
+    width: 100%;
+    max-width: 1440px;
+    min-height: 76px;
+
+    margin: 0 auto;
+    padding: 12px 24px;
+
+    box-sizing: border-box;
+
+    background: #ffffff;
+    color: #222222;
+}
+
+
+/* ========================================
+   SHOP BRAND
+======================================== */
+
+.shop-header .shop-brand {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 0;
+
+    background: transparent;
+    color: inherit;
+
+    border: none;
+
+    text-align: left;
+    cursor: pointer;
+}
+
+.brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 46px;
+    height: 46px;
+
+    background: #b91c1c;
+    color: #ffffff;
+
+    border-radius: 12px;
+
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.brand-information {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+}
+
+.brand-information strong {
+    color: #b91c1c;
+
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.brand-information span {
+    color: #777777;
+
+    font-size: 12px;
+}
+
+
+/* ========================================
+   ACCOUNT INFORMATION
+======================================== */
+
+.header-account {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+.account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 40px;
+    height: 40px;
+
+    background: #fee2e2;
+    color: #b91c1c;
+
+    border-radius: 50%;
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.account-information {
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+    min-width: 0;
+}
+
+.account-information strong {
+    max-width: 160px;
+
+    font-size: 14px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-information small {
+    color: #777777;
+
+    font-size: 12px;
+}
+
+
+/* ========================================
+   SIGN IN / SIGN OUT
+======================================== */
+
+.shop-header .sign-in-button,
+.shop-header .sign-out-button {
+    width: auto;
+
+    padding: 10px 16px;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.shop-header .sign-in-button {
+    background: #b91c1c;
+    color: #ffffff;
+
+    border: 1px solid #b91c1c;
+}
+
+.shop-header .sign-out-button {
+    background: transparent;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+}
+
+.shop-header .sign-in-button:hover {
+    background: #991b1b;
+}
+
+.shop-header .sign-out-button:hover {
+    background: #fef2f2;
+}
+
+.shop-header button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   NAVIGATION CONTAINER
+======================================== */
+
+.site-header .shop-navigation {
+    width: 100%;
+
+    padding: 0;
+
+    background: #ffffff;
+
+    border-top: 1px solid #f3f4f6;
+    border-bottom: 1px solid #e5e7eb;
+
+    overflow-x: auto;
+
+    scrollbar-width: none;
+}
+
+.shop-navigation::-webkit-scrollbar {
+    display: none;
+}
+
+.navigation-inner {
+    display: flex;
+    align-items: stretch;
+
+    gap: 8px;
+
+    width: max-content;
+    min-width: 100%;
+    max-width: 1440px;
+
+    margin: 0 auto;
+    padding: 0 24px;
+
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   NAVIGATION BUTTON
+======================================== */
+
+.shop-navigation .navigation-button {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    gap: 7px;
+
+    width: auto;
+    min-height: 52px;
+
+    padding: 12px 18px;
+
+    background: transparent;
+    color: #666666;
+
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        color 0.2s;
+}
+
+.shop-navigation .navigation-button:hover {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.shop-navigation .navigation-button.selected {
+    background: transparent;
+    color: #b91c1c;
+
+    border-bottom-color: #b91c1c;
+
+    font-weight: 700;
+}
+
+
+/* ========================================
+   NOTIFICATION AND CART COUNTS
+======================================== */
+
+.navigation-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 19px;
+    height: 19px;
+
+    padding: 0 5px;
+
+    box-sizing: border-box;
+
+    background: #b91c1c;
+    color: #ffffff;
+
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE
+======================================== */
+
+@media (max-width: 768px) {
+
+    .site-header .shop-header {
+        min-height: 68px;
+        padding: 10px 16px;
+    }
+
+    .navigation-inner {
+        padding: 0 10px;
+        gap: 4px;
+    }
+
+    .shop-navigation .navigation-button {
+        padding: 12px 14px;
+        font-size: 13px;
+    }
+
+    .brand-information strong {
+        font-size: 18px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .site-header .shop-header {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .shop-header .shop-brand {
+        gap: 8px;
+    }
+
+    .brand-logo {
+        width: 36px;
+        height: 36px;
+
+        border-radius: 9px;
+
+        font-size: 14px;
+    }
+
+    .brand-information strong {
+        font-size: 15px;
+    }
+
+    .brand-information span {
+        font-size: 10px;
+    }
+
+    .header-account {
+        gap: 6px;
+    }
+
+    .account-information {
+        display: none;
+    }
+
+    .account-avatar {
+        width: 30px;
+        height: 30px;
+
+        font-size: 13px;
+    }
+
+    .shop-header .sign-in-button,
+    .shop-header .sign-out-button {
+        padding: 8px 10px;
+
+        font-size: 11px;
+    }
+
+    .shop-navigation .navigation-button {
+        min-height: 46px;
+
+        padding: 10px 12px;
+
+        font-size: 12px;
+    }
+
+    .navigation-inner {
+        gap: 0;
+        padding: 0 4px;
+    }
+
+}
