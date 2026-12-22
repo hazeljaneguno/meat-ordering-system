@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
-
+import { sendEmail } from "./email.js";
 import { push, pushReady } from "./push.js";
 
 import {
@@ -366,23 +366,68 @@ async function processOrder(orderId, now) {
     );
 
 
-    /* SEND PUSH AFTER TRANSACTION SUCCEEDS */
+/* =========================================
+   SEND PUSH AND EMAIL AFTER TRANSACTION
+========================================= */
 
-    if (notification) {
+if (notification) {
 
-        await sendPushNotification(
+    const [, emailResult] = await Promise.allSettled([
+
+        /* PHONE PUSH NOTIFICATION */
+
+        sendPushNotification(
 
             notification.user,
 
             notification.message
 
-        );
+        ),
 
-        return true;
+
+        /* GMAIL NOTIFICATION */
+
+        sendEmail(
+
+            notification.user,
+
+            "Fresh Meat Shop — Payment reminder",
+
+            notification.message,
+
+            "paymentReminders"
+
+        )
+
+    ]);
+
+
+    /* CHECK EMAIL RESULT */
+
+    const emailAccepted =
+
+        emailResult.status === "fulfilled" &&
+
+        emailResult.value === true;
+
+
+    if (emailAccepted) {
+
+        console.log("Payment reminder email accepted");
+
+    } else {
+
+        console.warn(
+            "Payment reminder email skipped or unsuccessful"
+        );
 
     }
 
-    return false;
+    return true;
+
+}
+
+return false;
 
 }
 

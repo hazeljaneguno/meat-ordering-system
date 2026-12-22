@@ -14,7 +14,7 @@ import Order from "../models/Order.js";
 import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
 
-
+import { sendEmail } from "../services/email.js";
 /* ========================================
    PAYMENT UTILITIES
 ======================================== */
@@ -58,7 +58,7 @@ function getPaymentStatus(order) {
 
 
 /* ========================================
-   SEND PHONE NOTIFICATION
+   SEND PHONE PUSH NOTIFICATION
 ======================================== */
 
 async function sendPush(userId, message) {
@@ -72,40 +72,96 @@ async function sendPush(userId, message) {
         });
 
         await Promise.allSettled(
+
             subscriptions.map(async subscription => {
 
                 try {
 
                     await push.sendNotification(
+
                         {
                             endpoint: subscription.endpoint,
                             keys: subscription.keys
                         },
+
                         JSON.stringify({
                             title: "Fresh Meat Shop",
                             body: message
-                        })
+                        }),
+
+                        {
+                            timeout: 10000
+                        }
+
                     );
 
                 } catch (error) {
 
                     if ([404, 410].includes(error.statusCode)) {
+
                         await subscription.deleteOne();
+
+                    } else {
+
+                        console.warn(
+                            "Payment push failed:",
+                            error.statusCode || error.name
+                        );
+
                     }
 
                 }
 
             })
+
         );
 
     } catch (error) {
 
-        console.warn("Payment push failed:", error.name);
+        console.warn(
+            "Payment push failed:",
+            error.name
+        );
 
     }
 
 }
 
+/* ========================================
+   SEND PHONE AND EMAIL NOTIFICATIONS
+======================================== */
+
+async function sendPaymentNotification(
+    userId,
+    subject,
+    message
+) {
+
+    const [, emailResult] = await Promise.allSettled([
+
+        sendPush(
+            userId,
+            message
+        ),
+
+        sendEmail(
+            userId,
+            subject,
+            message,
+            "paymentReminders"
+        )
+
+    ]);
+
+    return {
+
+        emailAccepted:
+            emailResult.status === "fulfilled" &&
+            emailResult.value === true
+
+    };
+
+}
 
 /* ========================================
    REGISTER PAYMENT ROUTES

@@ -17,32 +17,29 @@ async function start() {
 
         if (!process.env.MONGODB_URI) {
 
-            throw new Error(
-                "Missing MONGODB_URI"
-            );
+            throw new Error("Missing MONGODB_URI");
 
         }
 
 
-        /* CONNECT MONGODB */
+        /* CONNECT DATABASE */
 
         await mongoose.connect(
             process.env.MONGODB_URI
         );
 
         console.log(
-
             "MongoDB connected:",
-
             mongoose.connection.name
-
         );
 
 
-        /* CHECK PAYMENTS */
+        /* EXECUTE PAYMENT REMINDERS */
 
-        const result =
-            await runPaymentReminders();
+        const result = await runPaymentReminders();
+
+
+        /* CHECK FAILED REMINDERS */
 
         if (result.failed > 0) {
 
@@ -53,11 +50,8 @@ async function start() {
     } catch (error) {
 
         console.error(
-
             "Payment reminder job failed:",
-
             error.message
-
         );
 
         process.exitCode = 1;

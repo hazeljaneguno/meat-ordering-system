@@ -9,7 +9,9 @@ import { model } from "./model.js";
 
 const User = model("User", {
 
-    /* ACCOUNT INFORMATION */
+    /* =====================================
+       ACCOUNT INFORMATION
+    ===================================== */
 
     name: {
         type: String,
@@ -63,6 +65,40 @@ const User = model("User", {
         type: String,
         enum: ["admin", "customer"],
         default: "customer"
+    },
+
+
+    /* =====================================
+       NOTIFICATION PREFERENCES
+    ===================================== */
+
+    notifications: {
+
+        email: {
+            type: Boolean,
+            default: true
+        },
+
+        push: {
+            type: Boolean,
+            default: true
+        },
+
+        orderUpdates: {
+            type: Boolean,
+            default: true
+        },
+
+        deliveryUpdates: {
+            type: Boolean,
+            default: true
+        },
+
+        paymentReminders: {
+            type: Boolean,
+            default: true
+        }
+
     },
 
 

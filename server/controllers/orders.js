@@ -1,9 +1,25 @@
 import mongoose from "mongoose";
 
+
+/* =========================================
+   MIDDLEWARE
+========================================= */
+
 import { auth, admin } from "../middleware/auth.js";
 import { wrap, fail } from "../middleware/errors.js";
 
+
+/* =========================================
+   NOTIFICATION SERVICES
+========================================= */
+
 import { push, pushReady } from "../services/push.js";
+import { sendEmail } from "../services/email.js";
+
+
+/* =========================================
+   DATABASE MODELS
+========================================= */
 
 import Product from "../models/Product.js";
 import Schedule from "../models/Schedule.js";
@@ -12,13 +28,16 @@ import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
 import User from "../models/User.js";
 
+
+/* =========================================
+   DELIVERY AND PAYMENT SERVICES
+========================================= */
+
 import {
     sunday,
     paymentDueDate,
     formatDate
 } from "../services/deliverySchedule.js";
-
-
 /* =========================================
    DELIVERY STATUS
 ========================================= */
@@ -160,7 +179,6 @@ async function sendPushNotification(userId, message) {
     }
 
 }
-
 
 /* =========================================
    CONFIRM DELIVERY AND PAYMENT
@@ -1001,22 +1019,115 @@ export default function register(app) {
             );
 
 
-            /* =================================
-               AUTOMATIC PHONE NOTIFICATION
-            ================================= */
+/* =================================
+   EMAIL NOTIFICATION SUBJECT
+================================= */
 
-            await sendPushNotification(
+let emailSubject = `Order update: ${status}`;
 
-                updatedOrder.user,
-
-                notificationMessage
-
-            );
+let emailCategory = "deliveryUpdates";
 
 
-            /* RETURN UPDATED ORDER */
+/* ORDER CONFIRMATION */
 
-            res.json(updatedOrder);
+if (status === "Confirmed") {
+
+    emailSubject = "Your order has been confirmed";
+
+    emailCategory = "orderUpdates";
+
+}
+
+
+/* PREPARING ORDER */
+
+else if (status === "Preparing") {
+
+    emailSubject = "Your order is being prepared";
+
+    emailCategory = "orderUpdates";
+
+}
+
+
+/* OUT FOR DELIVERY */
+
+else if (status === "Out for delivery") {
+
+    emailSubject = "Your order is out for delivery";
+
+}
+
+
+/* ON THE WAY */
+
+else if (status === "On the way to your house") {
+
+    emailSubject = "We are on the way to your house";
+
+}
+
+
+/* ARRIVED */
+
+else if (status === "Arrived") {
+
+    emailSubject = "Your order has arrived";
+
+}
+
+
+/* DELIVERED */
+
+else if (status === "Delivered") {
+
+    if (updatedOrder.paymentStatus === "Paid") {
+
+        emailSubject = "Order delivered — Fully paid";
+
+    } else {
+
+        emailSubject = "Order delivered — Payment pending";
+
+    }
+
+}
+
+
+/* =================================
+   SEND PHONE AND EMAIL NOTIFICATIONS
+================================= */
+
+await Promise.allSettled([
+
+    sendPushNotification(
+
+        updatedOrder.user,
+
+        notificationMessage
+
+    ),
+
+    sendEmail(
+
+        updatedOrder.user,
+
+        emailSubject,
+
+        notificationMessage,
+
+        emailCategory
+
+    )
+
+]);
+
+
+/* =================================
+   RETURN UPDATED ORDER
+================================= */
+
+res.json(updatedOrder);
 
         })
 
