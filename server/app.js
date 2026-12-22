@@ -6,7 +6,7 @@ import schedules from './routes/schedules.js';
 import orders from './routes/orders.js';
 import notifications from './routes/notifications.js';
 import push from './routes/push.js';
-const app=express(), E=process.env; if(!E.JWT_SECRET||E.JWT_SECRET.length<32) throw Error('Set JWT_SECRET (32+ characters)');
+const app=express(), E=process.env; app.set('trust proxy',1); app.disable('x-powered-by'); if(!E.JWT_SECRET||E.JWT_SECRET.length<32) throw Error('Set JWT_SECRET (32+ characters)');
 app.use(cors({origin:E.CLIENT_URL||'http://localhost:5173'}));app.use(express.json({limit:'100kb'}));
 app.get('/health',(q,r)=>r.json({ok:true}));
 app.use(auth);

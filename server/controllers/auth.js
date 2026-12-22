@@ -3,9 +3,20 @@ import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import {wrap,fail} from '../middleware/errors.js';
 import User from '../models/User.js';
-const E=process.env;
+
 export default function register(app){
-const loginLimit=rateLimit({windowMs:900000,limit:30});
-app.post('/api/register',loginLimit,wrap(async(q,r)=>{let {name,email,password}=q.body;if(!name?.trim()||!email?.includes('@')||typeof password!=='string'||password.length<8||password.length>72)fail('Enter name, email and password (8-72 characters)');await User.create({name,email:email.toLowerCase().trim(),password:await bcrypt.hash(password,12)});r.json({ok:true})}));
-app.post('/api/login',loginLimit,wrap(async(q,r)=>{const u=await User.findOne({email:String(q.body.email).toLowerCase().trim()});if(!u||!await bcrypt.compare(String(q.body.password),u.password))return r.status(401).json({error:'Invalid login'});r.json({token:jwt.sign({sub:u.id},E.JWT_SECRET,{expiresIn:'7d'}),name:u.name,role:u.role})}));
+    const limit=rateLimit({windowMs:900000,limit:30,message:{error:'Too many attempts; try again later'}});
+    app.post('/api/register',limit,wrap(async(q,r)=>{
+        const {name,email,password}=q.body||{};
+        if(typeof name!=='string'||!name.trim()||name.length>120||typeof email!=='string'||email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email.trim())||typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72) fail('Enter valid name, email and password (8-72 bytes)');
+        await User.create({name:name.trim(),email:email.trim().toLowerCase(),password:await bcrypt.hash(password,12),role:'customer'});
+        r.status(201).json({ok:true});
+    }));
+    app.post('/api/login',limit,wrap(async(q,r)=>{
+        const {email,password}=q.body||{};
+        if(typeof email!=='string'||typeof password!=='string'||Buffer.byteLength(password)>72) fail('Invalid login',401);
+        const u=await User.findOne({email:email.trim().toLowerCase()});
+        if(!u||!await bcrypt.compare(password,u.password)) fail('Invalid login',401);
+        r.json({token:jwt.sign({sub:u.id},process.env.JWT_SECRET,{expiresIn:'7d',algorithm:'HS256'}),name:u.name,role:u.role});
+    }));
 }

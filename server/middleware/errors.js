@@ -1,1 +1,2 @@
-export const wrap=f=>(req,res,next)=>Promise.resolve(f(req,res,next)).catch(next);export const fail=(m)=>{throw Object.assign(Error(m),{status:400})};
+export const wrap = f => (req,res,next) => Promise.resolve().then(()=>f(req,res,next)).catch(next);
+export const fail = (message,status=400) => { throw Object.assign(new Error(message),{status}); };
