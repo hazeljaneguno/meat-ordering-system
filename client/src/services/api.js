@@ -136,11 +136,11 @@ export async function api(
 
 
     /* AUTHENTICATION ROUTES */
-
-    const publicAuthRoutes = [
-        "/login",
-        "/register"
-    ];
+const publicAuthRoutes = [
+    "/login",
+    "/register",
+    "/google"
+];
 
     const isAuthRequest =
         publicAuthRoutes.includes(endpoint);

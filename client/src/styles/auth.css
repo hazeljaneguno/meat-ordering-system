@@ -339,3 +339,69 @@
     }
 
 }
+/* ========================================
+   GOOGLE AUTHENTICATION DIVIDER
+======================================== */
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    width: 100%;
+
+    margin: 4px 0;
+}
+
+.auth-divider span {
+    flex: 1;
+
+    height: 1px;
+
+    background: #e5e7eb;
+}
+
+.auth-divider small {
+    color: #777;
+
+    font-size: 13px;
+}
+
+
+/* ========================================
+   GOOGLE SIGN-IN CONTAINER
+======================================== */
+
+.google-auth-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 44px;
+
+    overflow: hidden;
+}
+
+.google-auth-container[aria-busy="true"] {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .google-auth-container {
+        min-width: 0;
+    }
+
+    .auth-divider {
+        gap: 10px;
+    }
+
+}

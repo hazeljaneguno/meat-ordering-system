@@ -1,8 +1,25 @@
 import React, { useState, useRef } from "react";
 
-import { api } from "../services/api";
+import {
+    GoogleOAuthProvider,
+    GoogleLogin
+} from "@react-oauth/google";
+
+import {
+    api,
+    setSession
+} from "../services/api";
 
 import "../styles/auth.css";
+
+
+/* ========================================
+   GOOGLE CONFIGURATION
+======================================== */
+
+const GOOGLE_CLIENT_ID = (
+    import.meta.env.VITE_GOOGLE_CLIENT_ID || ""
+).trim();
 
 
 /* ========================================
@@ -10,17 +27,14 @@ import "../styles/auth.css";
 ======================================== */
 
 export default function Login({
+
     U,
     tab,
     E,
     register,
-    R,
-    run
-}) {
+    R
 
-    /* ====================================
-       AUTHENTICATION STATE
-    ==================================== */
+}) {
 
     const [name, setName] = useState("");
 
@@ -30,16 +44,42 @@ export default function Login({
 
     const [loading, setLoading] = useState(false);
 
-    const [showPassword, setShowPassword] = useState(false);
+    const [showPassword, setShowPassword] =
+        useState(false);
 
     const [error, setError] = useState("");
 
     const submitting = useRef(false);
 
 
-    /* ====================================
-       LOGIN AND REGISTRATION
-    ==================================== */
+    /* =====================================
+       SAVE ACCOUNT SESSION
+    ===================================== */
+
+    function loginSuccess(account) {
+
+        if (!account?.token) {
+
+            throw new Error(
+                "Invalid login response from server"
+            );
+
+        }
+
+        setSession(account);
+
+        U(account);
+
+        setPassword("");
+
+        setShowPassword(false);
+
+    }
+
+
+    /* =====================================
+       NORMAL LOGIN AND REGISTRATION
+    ===================================== */
 
     async function handleSubmit(event) {
 
@@ -51,64 +91,48 @@ export default function Login({
 
         E("");
 
-
-        /* VALIDATE EMAIL */
-
-        const cleanEmail = email.trim().toLowerCase();
+        const cleanEmail =
+            email.trim().toLowerCase();
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
 
-            setError("Please enter a valid email address.");
+            setError("Enter a valid email address.");
 
             return;
 
         }
-
-
-        /* VALIDATE PASSWORD */
 
         if (!password) {
 
-            setError("Please enter your password.");
+            setError("Enter your password.");
 
             return;
 
         }
 
+        if (register && !name.trim()) {
 
-        /* VALIDATE REGISTRATION */
+            setError("Enter your full name.");
 
-        if (register) {
-
-            if (!name.trim()) {
-
-                setError("Please enter your full name.");
-
-                return;
-
-            }
-
-            if (password.length < 8) {
-
-                setError(
-                    "Password must contain at least 8 characters."
-                );
-
-                return;
-
-            }
+            return;
 
         }
 
+        if (register && password.length < 8) {
+
+            setError(
+                "Password must contain at least 8 characters."
+            );
+
+            return;
+
+        }
 
         submitting.current = true;
 
         setLoading(true);
 
-
         try {
-
-            /* CREATE CUSTOMER ACCOUNT */
 
             if (register) {
 
@@ -134,43 +158,25 @@ export default function Login({
 
             }
 
+            const account = await api(
 
-            /* LOGIN ACCOUNT */
+                "/login",
 
-            const account = await api("/login", "POST", {
+                "POST",
 
-                email: cleanEmail,
+                {
+                    email: cleanEmail,
+                    password
+                }
 
-                password
+            );
 
-            });
-
-
-            /* VALIDATE SERVER RESPONSE */
-
-            if (!account || !account.token) {
-
-                throw new Error(
-                    "Invalid login response from the server."
-                );
-
-            }
-
-
-            /* UPDATE APPLICATION SESSION */
-
-            U(account);
-
-            setPassword("");
-
-            setShowPassword(false);
-
+            loginSuccess(account);
 
         } catch (error) {
 
             setError(
-                error.message ||
-                "Unable to sign in. Please try again."
+                error.message || "Unable to sign in."
             );
 
         } finally {
@@ -184,9 +190,67 @@ export default function Login({
     }
 
 
-    /* ====================================
-       SWITCH LOGIN AND REGISTER
-    ==================================== */
+    /* =====================================
+       GOOGLE LOGIN
+    ===================================== */
+
+    async function handleGoogle(response) {
+
+        if (submitting.current) return;
+
+        if (!response?.credential) {
+
+            setError("Google authentication failed.");
+
+            return;
+
+        }
+
+        submitting.current = true;
+
+        setLoading(true);
+
+        setError("");
+
+        E("");
+
+        try {
+
+            const account = await api(
+
+                "/google",
+
+                "POST",
+
+                {
+                    credential: response.credential
+                }
+
+            );
+
+            loginSuccess(account);
+
+        } catch (error) {
+
+            setError(
+                error.message ||
+                "Unable to sign in with Google."
+            );
+
+        } finally {
+
+            submitting.current = false;
+
+            setLoading(false);
+
+        }
+
+    }
+
+
+    /* =====================================
+       SWITCH LOGIN MODE
+    ===================================== */
 
     function switchMode() {
 
@@ -205,20 +269,16 @@ export default function Login({
     }
 
 
-    /* ====================================
-       CHECK ACTIVE PAGE
-    ==================================== */
+    /* =====================================
+       ACTIVE PAGE
+    ===================================== */
 
-    if (tab !== "Login") {
-
-        return null;
-
-    }
+    if (tab !== "Login") return null;
 
 
-    /* ====================================
-       AUTHENTICATION INTERFACE
-    ==================================== */
+    /* =====================================
+       LOGIN INTERFACE
+    ===================================== */
 
     return (
 
@@ -228,8 +288,6 @@ export default function Login({
                 className="auth-form"
                 onSubmit={handleSubmit}
             >
-
-                {/* HEADER */}
 
                 <div className="auth-heading">
 
@@ -250,7 +308,7 @@ export default function Login({
                 </div>
 
 
-                {/* ERROR MESSAGE */}
+                {/* ERROR */}
 
                 {error && (
 
@@ -276,15 +334,13 @@ export default function Login({
 
                         <input
                             id="auth-name"
-                            name="name"
                             type="text"
-                            placeholder="Enter your full name"
                             autoComplete="name"
-                            autoCapitalize="words"
+                            placeholder="Enter your full name"
                             value={name}
                             disabled={loading}
-                            onChange={event =>
-                                setName(event.target.value)
+                            onChange={e =>
+                                setName(e.target.value)
                             }
                             required
                         />
@@ -294,7 +350,7 @@ export default function Login({
                 )}
 
 
-                {/* EMAIL ADDRESS */}
+                {/* EMAIL */}
 
                 <div className="auth-field">
 
@@ -304,18 +360,17 @@ export default function Login({
 
                     <input
                         id="auth-email"
-                        name="email"
                         type="email"
                         inputMode="email"
-                        placeholder="Enter your email"
                         autoComplete="username"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
+                        placeholder="Enter your email"
                         value={email}
                         disabled={loading}
-                        onChange={event =>
-                            setEmail(event.target.value)
+                        onChange={e =>
+                            setEmail(e.target.value)
                         }
                         required
                     />
@@ -335,13 +390,11 @@ export default function Login({
 
                         <input
                             id="auth-password"
-                            name="password"
                             type={
                                 showPassword
                                     ? "text"
                                     : "password"
                             }
-                            placeholder="Enter your password"
                             autoComplete={
                                 register
                                     ? "new-password"
@@ -350,13 +403,14 @@ export default function Login({
                             autoCapitalize="none"
                             autoCorrect="off"
                             spellCheck={false}
+                            placeholder="Enter your password"
                             value={password}
                             disabled={loading}
-                            onChange={event =>
-                                setPassword(event.target.value)
-                            }
                             minLength={
                                 register ? 8 : undefined
+                            }
+                            onChange={e =>
+                                setPassword(e.target.value)
                             }
                             required
                         />
@@ -371,11 +425,13 @@ export default function Login({
                             }
                             aria-pressed={showPassword}
                             onClick={() =>
-                                setShowPassword(previous => !previous)
+                                setShowPassword(v => !v)
                             }
                         >
 
-                            {showPassword ? "Hide" : "Show"}
+                            {showPassword
+                                ? "Hide"
+                                : "Show"}
 
                         </button>
 
@@ -399,9 +455,7 @@ export default function Login({
 
                             <span className="auth-spinner" />
 
-                            {register
-                                ? "Creating account..."
-                                : "Signing in..."}
+                            Please wait...
 
                         </>
 
@@ -416,7 +470,60 @@ export default function Login({
                 </button>
 
 
-                {/* SWITCH ACCOUNT MODE */}
+                {/* GOOGLE SIGN-IN */}
+
+                {GOOGLE_CLIENT_ID && (
+
+                    <>
+
+                        <div className="auth-divider">
+
+                            <span />
+
+                            <small>or</small>
+
+                            <span />
+
+                        </div>
+
+                        <div
+                            className="google-auth-container"
+                            aria-busy={loading}
+                        >
+
+                            {!loading && (
+
+                                <GoogleOAuthProvider
+                                    clientId={GOOGLE_CLIENT_ID}
+                                >
+
+                                    <GoogleLogin
+                                        onSuccess={handleGoogle}
+                                        onError={() =>
+                                            setError(
+                                                "Google Sign-In failed. Please try again."
+                                            )
+                                        }
+                                        theme="outline"
+                                        size="large"
+                                        shape="rectangular"
+                                        text="continue_with"
+                                        logo_alignment="left"
+                                        useOneTap={false}
+                                    />
+
+                                </GoogleOAuthProvider>
+
+                            )}
+
+                        </div>
+
+                    </>
+
+                )}
+
+
+                {/* SWITCH LOGIN MODE */}
 
                 <div className="auth-switch">
 
