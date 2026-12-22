@@ -4,7 +4,6 @@ import { auth, admin } from "../middleware/auth.js";
 import { wrap, fail } from "../middleware/errors.js";
 
 import { push, pushReady } from "../services/push.js";
-import { sunday } from "../services/deliverySchedule.js";
 
 import Product from "../models/Product.js";
 import Schedule from "../models/Schedule.js";
@@ -13,6 +12,12 @@ import Notification from "../models/Notification.js";
 import Subscription from "../models/Subscription.js";
 
 import User from "../models/User.js";
+
+import {
+    sunday,
+    paymentDueDate,
+    formatDate
+} from "../services/deliverySchedule.js";
 /* =========================================
    DELIVERY STATUS
 ========================================= */

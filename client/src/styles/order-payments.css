@@ -1,0 +1,7 @@
+.order-payment-panel { padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; display: grid; gap: 12px; background: #fafafa; }
+.order-payment-panel h4 { margin: 0; }
+.order-payment-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.order-payment-row span { color: #666; }
+.order-payment-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.order-payment-actions button { min-height: 44px; padding: 8px; border-radius: 8px; white-space: normal; }
+@media(max-width:480px) { .order-payment-actions { grid-template-columns: 1fr; } }
