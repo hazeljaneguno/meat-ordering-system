@@ -20,6 +20,12 @@ const SESSION_KEY = "meat-session";
 
 const REQUEST_TIMEOUT = 90000;
 
+const PUBLIC_AUTH_ROUTES = [
+    "/login",
+    "/register",
+    "/google"
+];
+
 
 /* =========================================
    LOAD SAVED SESSION
@@ -29,13 +35,18 @@ function loadSession() {
 
     try {
 
-        const stored = localStorage.getItem(SESSION_KEY);
+        const stored = localStorage.getItem(
+            SESSION_KEY
+        );
 
         if (!stored) return null;
 
         const account = JSON.parse(stored);
 
-        return account?.token ? account : null;
+        return typeof account?.token === "string" &&
+            account.token.trim()
+                ? account
+                : null;
 
     } catch {
 
@@ -55,7 +66,11 @@ export let session = loadSession();
 
 export function setSession(value) {
 
-    session = value || null;
+    session =
+        typeof value?.token === "string" &&
+        value.token.trim()
+            ? value
+            : null;
 
     try {
 
@@ -68,7 +83,9 @@ export function setSession(value) {
 
         } else {
 
-            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(
+                SESSION_KEY
+            );
 
         }
 
@@ -79,6 +96,43 @@ export function setSession(value) {
         );
 
     }
+
+}
+
+
+/* =========================================
+   SYNCHRONIZE SESSION BETWEEN BROWSER TABS
+========================================= */
+
+window.addEventListener("storage", event => {
+
+    if (
+        event.key === SESSION_KEY ||
+        event.key === null
+    ) {
+
+        session = loadSession();
+
+        window.dispatchEvent(
+            new Event("meat-session-changed")
+        );
+
+    }
+
+});
+
+
+/* =========================================
+   HANDLE EXPIRED SESSION
+========================================= */
+
+function expireSession() {
+
+    setSession(null);
+
+    window.dispatchEvent(
+        new Event("meat-session-expired")
+    );
 
 }
 
@@ -114,11 +168,17 @@ export async function api(
 
     const requestMethod = method.toUpperCase();
 
+    const route = endpoint
+        .split("?")[0]
+        .replace(/\/+$/, "");
+
 
     /* REQUEST HEADERS */
 
     const headers = {
+
         Accept: "application/json"
+
     };
 
 
@@ -130,28 +190,29 @@ export async function api(
 
     if (hasBody) {
 
-        headers["Content-Type"] = "application/json";
+        headers["Content-Type"] =
+            "application/json";
 
     }
 
 
-    /* AUTHENTICATION ROUTES */
-const publicAuthRoutes = [
-    "/login",
-    "/register",
-    "/google"
-];
+    /* PUBLIC AUTHENTICATION ROUTES */
 
     const isAuthRequest =
-        publicAuthRoutes.includes(endpoint);
+        PUBLIC_AUTH_ROUTES.includes(route);
+
+
+    /* CAPTURE CURRENT TOKEN */
+
+    const requestToken = session?.token;
 
 
     /* ATTACH AUTHENTICATION TOKEN */
 
-    if (session?.token && !isAuthRequest) {
+    if (requestToken && !isAuthRequest) {
 
         headers.Authorization =
-            `Bearer ${session.token}`;
+            `Bearer ${requestToken}`;
 
     }
 
@@ -222,7 +283,84 @@ const publicAuthRoutes = [
         }
 
 
-        /* HANDLE SERVER ERRORS */
+        /* =================================
+           HANDLE UNAUTHORIZED REQUEST
+        ================================= */
+
+        if (response.status === 401) {
+
+            console.warn(
+                "Unauthorized API request:",
+                requestMethod,
+                route
+            );
+
+
+            /* LOGIN OR GOOGLE AUTH ERROR */
+
+            if (isAuthRequest) {
+
+                const error = new Error(
+
+                    data?.error ||
+                    data?.message ||
+                    "Invalid login credentials."
+
+                );
+
+                error.status = 401;
+
+                throw error;
+
+            }
+
+
+            /* EXPIRED OR INVALID SESSION */
+
+            if (
+                requestToken &&
+                session?.token === requestToken
+            ) {
+
+                expireSession();
+
+            }
+
+            const error = new Error(
+
+                "Please sign in again to continue."
+
+            );
+
+            error.status = 401;
+
+            throw error;
+
+        }
+
+
+        /* =================================
+           HANDLE FORBIDDEN REQUEST
+        ================================= */
+
+        if (response.status === 403) {
+
+            const error = new Error(
+
+                data?.error ||
+                data?.message ||
+                "You do not have permission to perform this action."
+
+            );
+
+            error.status = 403;
+
+            throw error;
+
+        }
+
+
+        /* HANDLE OTHER SERVER ERRORS */
 
         if (!response.ok) {
 
@@ -246,6 +384,15 @@ const publicAuthRoutes = [
 
 
     } catch (error) {
+
+        /* PRESERVE SERVER ERRORS */
+
+        if (error.status) {
+
+            throw error;
+
+        }
+
 
         /* TIMEOUT ERROR */
 

@@ -330,6 +330,35 @@ export default function App() {
 
     }, [user, admin]);
 
+    /* =========================================
+   HANDLE EXPIRED LOGIN SESSION
+========================================= */
+
+useEffect(() => {
+
+    function handleExpiredSession() {
+
+        U(null);
+
+        E("Your session has expired. Please sign in again.");
+
+    }
+
+    window.addEventListener(
+        "meat-session-expired",
+        handleExpiredSession
+    );
+
+    return () => {
+
+        window.removeEventListener(
+            "meat-session-expired",
+            handleExpiredSession
+        );
+
+    };
+
+}, []);
 
     /* ====================================
        UPDATE USER SESSION
