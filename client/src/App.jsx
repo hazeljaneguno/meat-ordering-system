@@ -22,6 +22,8 @@ import {
 
 import { blank } from "./utils/constants";
 import Footer from "./components/Footer";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 /* ========================================
    SHARED COMPONENTS
@@ -518,8 +520,24 @@ export default function App() {
         refresh
 
     };
+/* ========================================
+   PUBLIC LEGAL PAGES
+======================================== */
 
+const pathname = window.location.pathname
+    .replace(/\/+$/, "") || "/";
 
+if (pathname === "/privacy") {
+
+    return <Privacy />;
+
+}
+
+if (pathname === "/terms") {
+
+    return <Terms />;
+
+}
     /* ====================================
        APPLICATION INTERFACE
     ==================================== */
