@@ -1,0 +1,4 @@
+import React,{useState,useEffect} from 'react';
+import {api,session,setSession} from '../services/api';
+import {money,stages,blank} from '../utils/constants';
+export default function Shop({tab,products,schedules,cart,C}){return <>{tab==='Shop'&&<><section className="hero"><h1>Fresh cuts, delivered to your door.</h1><p>Pre-order for Sunday delivery.</p>{schedules.map(s=><p key={s._id}>{s.name} · {s.start}–{s.end}</p>)}</section><h2>Available products</h2><div className="grid">{products.map(p=><article key={p._id}><div className="product-icon">🥩</div><small>{p.category}</small><h3>{p.name}</h3><b>{money(p.price)} / {p.unit}</b><p>{p.stock} {p.unit} available</p><button onClick={()=>C({...cart,[p._id]:Math.min(p.stock,(cart[p._id]||0)+(p.unit==='kg'?0.5:1))})}>Add to cart</button></article>)}</div>{!products.length&&<p>No products available yet.</p>}</>}</>}

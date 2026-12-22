@@ -1,0 +1,4 @@
+.hero{background:#7f1d1d;color:white;border-radius:20px;padding:30px}
+.hero h1{font-size:clamp(26px,5vw,44px);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.product-icon{background:#fee2e2;border-radius:12px;text-align:center;font-size:56px;padding:20px}

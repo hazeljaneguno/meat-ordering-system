@@ -1,0 +1,4 @@
+import React,{useState,useEffect} from 'react';
+import {api,session,setSession} from '../services/api';
+import {money,stages,blank} from '../utils/constants';
+export default function Orders({user,tab,T,orders,admin,run,refresh,total}){return <>{['Orders','My orders'].includes(tab)&&<><h2>{tab}</h2>{!user?<button onClick={()=>T('Login')}>Sign in</button>:orders.map(o=><article key={o._id}><small>{o.date} · {o.location} · {o.window}</small><h3>{o.name} · {o.status}</h3><p>{o.address} · {o.phone}</p>{o.items.map((i,j)=><p key={j}>{i.name} × {i.quantity} {i.unit}</p>)}<b>{money(o.total)}</b>{admin&&stages.indexOf(o.status)<stages.length-1&&<button onClick={()=>run(async()=>{await api('/admin/orders/'+o._id+'/status','PATCH',{status:stages[stages.indexOf(o.status)+1]});await refresh()})}>Mark {stages[stages.indexOf(o.status)+1]}</button>}</article>)}</>}</>}

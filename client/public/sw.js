@@ -1,0 +1,1 @@
+self.addEventListener('push',e=>{let d=e.data?.json()||{};e.waitUntil(self.registration.showNotification(d.title||'Fresh Meat Shop',{body:d.body||'Order update'}))});self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.openWindow('/'))});

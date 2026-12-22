@@ -1,0 +1,4 @@
+import React,{useState,useEffect} from 'react';
+import {api,session,setSession} from '../services/api';
+import {money,stages,blank} from '../utils/constants';
+export default function Login({U,tab,E,register,R,run}){return <>{tab==='Login'?<form onSubmit={e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));run(async()=>{if(register){await api('/register','POST',b);R(false);E('Account created. Sign in.')}else{setSession(await api('/login','POST',b));localStorage.setItem('meat-session',JSON.stringify(session));U(session)}})}}><h2>{register?'Create account':'Sign in'}</h2>{register&&<input name="name" placeholder="Full name" required/>}<input name="email" type="email" placeholder="Email" required/><input name="password" type="password" placeholder="Password" required minLength={8}/><button>Continue</button><button type="button" onClick={()=>R(!register)}>{register?'Sign in instead':'Register'}</button></form>:null}</>}

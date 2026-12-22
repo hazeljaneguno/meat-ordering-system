@@ -1,0 +1,2 @@
+const base=import.meta.env.VITE_API_URL||'http://localhost:5000';export let session=JSON.parse(localStorage.getItem('meat-session')||'null');export const api=async(path,method='GET',body)=>{const r=await fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session.token}:{})},body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d};
+export function setSession(value){session=value;}

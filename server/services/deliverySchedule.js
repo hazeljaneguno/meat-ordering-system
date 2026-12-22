@@ -1,0 +1,1 @@
+export function sunday(){const now=new Date();const local=new Date(now.getTime()+8*3600000);let days=(7-local.getUTCDay())%7||7;local.setUTCDate(local.getUTCDate()+days);return local.toISOString().slice(0,10)}

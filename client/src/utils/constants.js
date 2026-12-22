@@ -1,0 +1,1 @@
+export const money=n=>'₱'+Number(n).toFixed(2);export const stages=['Pending','Confirmed','Preparing','Out for delivery','On the way to your house','Arrived','Delivered'];export const blank={name:'',category:'',price:'',unit:'kg',stock:''};

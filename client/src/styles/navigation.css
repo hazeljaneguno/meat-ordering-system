@@ -1,0 +1,6 @@
+header{background:#991b1b;color:white;padding:18px 5%;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header strong{font-size:23px}
+header div{margin-left:auto}
+nav{display:flex;gap:8px;overflow:auto;background:white;padding:12px 5%;position:sticky;top:0;z-index:2}
+nav button{background:#f5f5f4;color:#444;white-space:nowrap}
+nav .selected{background:#991b1b;color:white}
