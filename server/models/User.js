@@ -3,9 +3,9 @@ import mongoose from "mongoose";
 import { model } from "./model.js";
 
 
-/* =========================================
+/* ========================================
    USER MODEL
-========================================= */
+======================================== */
 
 const User = model("User", {
 
@@ -27,9 +27,37 @@ const User = model("User", {
 
     password: {
         type: String,
-        required: true,
-        select: false
+        select: false,
+        required: function () {
+            return this.role === "admin" || !this.googleId;
+        }
     },
+
+
+    /* =====================================
+       GOOGLE ACCOUNT
+    ===================================== */
+
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
+
+    photo: {
+        type: String,
+        default: ""
+    },
+
+    emailVerified: {
+        type: Boolean,
+        default: false
+    },
+
+
+    /* =====================================
+       ACCOUNT ROLE
+    ===================================== */
 
     role: {
         type: String,

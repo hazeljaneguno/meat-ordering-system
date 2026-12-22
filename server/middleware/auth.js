@@ -1,5 +1,92 @@
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
-import {wrap} from './errors.js';
-const E=process.env;
-export const auth=wrap(async(req,res,next)=>{try{const p=jwt.verify(req.headers.authorization?.split(' ')[1],E.JWT_SECRET,{algorithms:['HS256']});req.user=await User.findById(p.sub);if(!req.user)throw Error();next()}catch{res.status(401).json({error:'Please sign in'})}});export const admin=(q,r,n)=>q.user.role==='admin'?n():r.status(403).json({error:'Admin only'});
+import jwt from "jsonwebtoken";
+
+import User from "../models/User.js";
+
+import { wrap } from "./errors.js";
+
+
+/* ========================================
+   AUTHENTICATION MIDDLEWARE
+======================================== */
+
+export const auth = wrap(async (req, res, next) => {
+
+    const authorization =
+        req.headers.authorization || "";
+
+    const [scheme, token] = authorization.split(" ");
+
+    if (scheme !== "Bearer" || !token) {
+
+        return res.status(401).json({
+
+            error: "Please sign in"
+
+        });
+
+    }
+
+    let payload;
+
+    try {
+
+        payload = jwt.verify(
+
+            token,
+
+            process.env.JWT_SECRET,
+
+            {
+                algorithms: ["HS256"]
+            }
+
+        );
+
+    } catch {
+
+        return res.status(401).json({
+
+            error: "Session expired. Please sign in again."
+
+        });
+
+    }
+
+    const user = await User.findById(payload.sub);
+
+    if (!user) {
+
+        return res.status(401).json({
+
+            error: "Account not found"
+
+        });
+
+    }
+
+    req.user = user;
+
+    next();
+
+});
+
+
+/* ========================================
+   ADMIN AUTHORIZATION
+======================================== */
+
+export const admin = (req, res, next) => {
+
+    if (req.user?.role !== "admin") {
+
+        return res.status(403).json({
+
+            error: "Admin only"
+
+        });
+
+    }
+
+    next();
+
+};

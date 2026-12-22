@@ -2,27 +2,141 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
 
+import { OAuth2Client } from "google-auth-library";
+
+import { auth } from "../middleware/auth.js";
 import { wrap, fail } from "../middleware/errors.js";
 
 import User from "../models/User.js";
 
 
 /* ========================================
-   EMAIL VALIDATION
+   GOOGLE CONFIGURATION
 ======================================== */
+
+const googleClient = new OAuth2Client();
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 
 /* ========================================
-   AUTHENTICATION ROUTES
+   CREATE LOGIN SESSION
+======================================== */
+
+function createSession(user) {
+
+    const token = jwt.sign(
+
+        {
+            sub: user.id
+        },
+
+        process.env.JWT_SECRET,
+
+        {
+            expiresIn: "7d",
+            algorithm: "HS256"
+        }
+
+    );
+
+    return {
+
+        token,
+
+        id: user.id,
+
+        name: user.name,
+
+        email: user.email,
+
+        role: user.role,
+
+        photo: user.photo || "",
+
+        googleLinked: Boolean(user.googleId)
+
+    };
+
+}
+
+
+/* ========================================
+   VERIFY GOOGLE ACCOUNT
+======================================== */
+
+async function verifyGoogle(credential) {
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+
+    if (!clientId) {
+
+        fail("Google Sign-In is not configured", 503);
+
+    }
+
+    if (
+        typeof credential !== "string" ||
+        !credential ||
+        credential.length > 20000
+    ) {
+
+        fail("Invalid Google credential", 400);
+
+    }
+
+    let payload;
+
+    try {
+
+        const ticket = await googleClient.verifyIdToken({
+
+            idToken: credential,
+
+            audience: clientId
+
+        });
+
+        payload = ticket.getPayload();
+
+    } catch {
+
+        fail("Google authentication failed", 401);
+
+    }
+
+    if (
+        !payload?.sub ||
+        !payload.email ||
+        payload.email_verified !== true
+    ) {
+
+        fail("Google account email is not verified", 401);
+
+    }
+
+    return {
+
+        googleId: payload.sub,
+
+        email: payload.email.trim().toLowerCase(),
+
+        name: String(payload.name || "Customer")
+            .trim()
+            .slice(0, 120),
+
+        photo: payload.picture || ""
+
+    };
+
+}
+
+
+/* ========================================
+   REGISTER AUTHENTICATION ROUTES
 ======================================== */
 
 export default function register(app) {
-
-    /* ====================================
-       LOGIN RATE LIMIT
-    ==================================== */
 
     const limit = rateLimit({
 
@@ -41,9 +155,9 @@ export default function register(app) {
     });
 
 
-    /* ====================================
-       CUSTOMER REGISTRATION
-    ==================================== */
+    /* =====================================
+       NORMAL CUSTOMER REGISTRATION
+    ===================================== */
 
     app.post(
 
@@ -59,9 +173,6 @@ export default function register(app) {
                 password
             } = req.body || {};
 
-
-            /* VALIDATE NAME */
-
             if (
                 typeof name !== "string" ||
                 !name.trim() ||
@@ -72,9 +183,6 @@ export default function register(app) {
 
             }
 
-
-            /* VALIDATE EMAIL */
-
             if (
                 typeof email !== "string" ||
                 email.length > 254 ||
@@ -84,9 +192,6 @@ export default function register(app) {
                 fail("Enter a valid email address", 400);
 
             }
-
-
-            /* VALIDATE PASSWORD */
 
             if (
                 typeof password !== "string" ||
@@ -101,16 +206,13 @@ export default function register(app) {
 
             }
 
-
-            const cleanEmail = email
-                .trim()
-                .toLowerCase();
-
-
-            /* CHECK EXISTING ACCOUNT */
+            const cleanEmail =
+                email.trim().toLowerCase();
 
             const existing = await User.findOne({
+
                 email: cleanEmail
+
             });
 
             if (existing) {
@@ -119,29 +221,17 @@ export default function register(app) {
 
             }
 
-
-            /* HASH PASSWORD */
-
-            const hashedPassword = await bcrypt.hash(
-                password,
-                12
-            );
-
-
-            /* CREATE CUSTOMER */
-
             await User.create({
 
                 name: name.trim(),
 
                 email: cleanEmail,
 
-                password: hashedPassword,
+                password: await bcrypt.hash(password, 12),
 
                 role: "customer"
 
             });
-
 
             res.status(201).json({
 
@@ -156,9 +246,9 @@ export default function register(app) {
     );
 
 
-    /* ====================================
-       ADMIN AND CUSTOMER LOGIN
-    ==================================== */
+    /* =====================================
+       NORMAL EMAIL AND PASSWORD LOGIN
+    ===================================== */
 
     app.post(
 
@@ -173,13 +263,8 @@ export default function register(app) {
                 password
             } = req.body || {};
 
-
-            /* VALIDATE LOGIN DETAILS */
-
             if (
                 typeof email !== "string" ||
-                !emailPattern.test(email.trim()) ||
-                email.length > 254 ||
                 typeof password !== "string" ||
                 !password ||
                 Buffer.byteLength(password) > 72
@@ -189,116 +274,229 @@ export default function register(app) {
 
             }
 
-
-            const cleanEmail = email
-                .trim()
-                .toLowerCase();
-
-
-            /* FIND ACCOUNT IN MONGODB */
-
             const user = await User.findOne({
 
-                email: cleanEmail
+                email: email.trim().toLowerCase()
 
             }).select("+password");
 
-
-            /* CHECK ACCOUNT */
-
-            if (!user) {
-
-                console.warn(
-                    "Login rejected: account not found"
-                );
-
-                fail("Invalid email or password", 401);
-
-            }
-
-
-            /* CHECK STORED PASSWORD */
-
             if (
-                typeof user.password !== "string" ||
-                !user.password
+                !user ||
+                !user.password ||
+                !await bcrypt.compare(
+                    password,
+                    user.password
+                )
             ) {
 
-                console.error(
-                    "Login rejected: missing password hash"
-                );
-
                 fail("Invalid email or password", 401);
 
             }
 
+            res.json(createSession(user));
 
-            /* VERIFY PASSWORD */
+        })
 
-            const passwordMatches = await bcrypt.compare(
+    );
 
-                password,
 
-                user.password
+    /* =====================================
+       GOOGLE SIGN-IN
+    ===================================== */
 
+    app.post(
+
+        "/api/google",
+
+        limit,
+
+        wrap(async (req, res) => {
+
+            const google = await verifyGoogle(
+                req.body?.credential
             );
 
-            if (!passwordMatches) {
 
-                console.warn(
-                    "Login rejected: password mismatch"
+            /* FIND LINKED GOOGLE ACCOUNT */
+
+            let user = await User.findOne({
+
+                googleId: google.googleId
+
+            });
+
+            if (user) {
+
+                if (user.role !== "customer") {
+
+                    fail(
+                        "Administrators must use email and password",
+                        403
+                    );
+
+                }
+
+                res.json(createSession(user));
+
+                return;
+
+            }
+
+
+            /* CHECK EXISTING EMAIL ACCOUNT */
+
+            const existing = await User.findOne({
+
+                email: google.email
+
+            });
+
+            if (existing) {
+
+                if (existing.role === "admin") {
+
+                    fail(
+                        "Administrators must use email and password",
+                        403
+                    );
+
+                }
+
+                fail(
+                    "This email already has an account. Sign in with your shop password first, then link Google.",
+                    409
                 );
 
-                fail("Invalid email or password", 401);
-
             }
 
 
-            /* VALIDATE ACCOUNT ROLE */
+            /* CREATE NEW GOOGLE CUSTOMER */
+
+            user = await User.create({
+
+                name: google.name,
+
+                email: google.email,
+
+                googleId: google.googleId,
+
+                photo: google.photo,
+
+                emailVerified: true,
+
+                role: "customer"
+
+            });
+
+            res.json(createSession(user));
+
+        })
+
+    );
+
+
+    /* =====================================
+       LINK EXISTING CUSTOMER TO GOOGLE
+    ===================================== */
+
+    app.post(
+
+        "/api/google/link",
+
+        auth,
+
+        limit,
+
+        wrap(async (req, res) => {
+
+            if (req.user.role !== "customer") {
+
+                fail("Customer account required", 403);
+
+            }
+
+            const google = await verifyGoogle(
+                req.body?.credential
+            );
+
+            if (req.user.email !== google.email) {
+
+                fail(
+                    "Google email must match your existing account",
+                    400
+                );
+
+            }
 
             if (
-                !["admin", "customer"].includes(user.role)
+                req.user.googleId &&
+                req.user.googleId !== google.googleId
             ) {
 
-                fail("Invalid account role", 403);
+                fail(
+                    "Another Google account is already linked",
+                    409
+                );
 
             }
 
+            const existing = await User.findOne({
 
-            /* CREATE JWT TOKEN */
+                googleId: google.googleId,
 
-            const token = jwt.sign(
+                _id: {
+                    $ne: req.user._id
+                }
+
+            });
+
+            if (existing) {
+
+                fail(
+                    "Google account is already linked",
+                    409
+                );
+
+            }
+
+            const user = await User.findOneAndUpdate(
 
                 {
-                    sub: user.id
+                    _id: req.user._id,
+                    role: "customer",
+
+                    $or: [
+                        { googleId: { $exists: false } },
+                        { googleId: google.googleId }
+                    ]
                 },
 
-                process.env.JWT_SECRET,
+                {
+                    $set: {
+
+                        googleId: google.googleId,
+
+                        photo: google.photo,
+
+                        emailVerified: true
+
+                    }
+                },
 
                 {
-                    expiresIn: "7d",
-                    algorithm: "HS256"
+                    new: true,
+                    runValidators: true
                 }
 
             );
 
+            if (!user) {
 
-            /* SUCCESSFUL LOGIN */
+                fail("Unable to link Google account", 409);
 
-            console.log(
-                `Login successful: ${user.role}`
-            );
+            }
 
-
-            res.json({
-
-                token,
-
-                name: user.name,
-
-                role: user.role
-
-            });
+            res.json(createSession(user));
 
         })
 

@@ -1,5 +1,9 @@
-import express from 'express';
-import register from '../controllers/auth.js';
-const router=express.Router();
+import express from "express";
+
+import register from "../controllers/auth.js";
+
+const router = express.Router();
+
 register(router);
+
 export default router;
