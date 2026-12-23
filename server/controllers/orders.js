@@ -817,7 +817,63 @@ if (!updatedProduct) {
 
             /* RETURN SUCCESSFUL ORDER */
 
-            res.status(201).json(order);
+            /* =========================================
+   NEW ORDER NOTIFICATION
+========================================= */
+
+const orderNumber = String(order._id)
+    .slice(-8)
+    .toUpperCase();
+
+const orderMessage = [
+
+    "Your order has been successfully placed.",
+
+    `Order #${orderNumber}`,
+
+    `Total payment: ${money(order.total)}`,
+
+    `Delivery date: ${order.date}`,
+
+    `Delivery location: ${order.location}`,
+
+    `Delivery time: ${order.window}`,
+
+    "Please wait for the administrator to confirm your order."
+
+].join("\n\n");
+
+
+/* SEND PHONE AND EMAIL NOTIFICATIONS */
+
+await Promise.allSettled([
+
+    sendPushNotification(
+
+        order.user,
+
+        orderMessage
+
+    ),
+
+    sendEmail(
+
+        order.user,
+
+        `Order #${orderNumber} — Successfully placed`,
+
+        orderMessage,
+
+        "orderUpdates"
+
+    )
+
+]);
+
+
+/* RETURN SUCCESSFUL ORDER */
+
+res.status(201).json(order);
 
         })
 
@@ -1094,7 +1150,11 @@ else if (status === "Delivered") {
     }
 
 }
+const orderNumber = String(updatedOrder._id)
+    .slice(-8)
+    .toUpperCase();
 
+emailSubject = `Order #${orderNumber} — ${emailSubject}`;
 
 /* =================================
    SEND PHONE AND EMAIL NOTIFICATIONS
