@@ -161,7 +161,53 @@ export async function sendEmail(
         ].join("\n\n");
 
 
-        /* SEND EMAIL */
+/* =========================================
+   GENERATE HTML EMAIL
+========================================= */
+
+const html = createEmailTemplate({
+
+    name: user.name || "Customer",
+
+    subject: subject.trim(),
+
+    message: message.trim(),
+
+    category
+
+});
+
+
+/* VALIDATE HTML TEMPLATE */
+
+if (
+    typeof html !== "string" ||
+    !html.trim()
+) {
+
+    throw new Error("HTML email template is empty");
+
+}
+
+
+/* EMAIL DEBUG INFORMATION */
+
+console.log("Preparing HTML email:", {
+
+    subject: subject.trim(),
+
+    category,
+
+    htmlLength: html.length,
+
+    hasLogo: html.includes("/logo.png")
+
+});
+
+
+/* =========================================
+   SEND EMAIL
+========================================= */
 
 const { data, error } = await resend.emails.send({
 
@@ -173,17 +219,7 @@ const { data, error } = await resend.emails.send({
 
     text,
 
-    html: createEmailTemplate({
-
-        name: user.name,
-
-        subject: subject.trim(),
-
-        message: message.trim(),
-
-        category
-
-    })
+    html
 
 });
 

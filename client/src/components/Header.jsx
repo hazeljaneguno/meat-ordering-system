@@ -198,9 +198,11 @@ export default function Header({
                     }
                 >
 
-                    <div className="brand-logo">
-                        FM
-                    </div>
+                    <img
+    src="/logo.png"
+    alt="Fresh Meat Shop"
+    className="shop-brand-logo"
+/>
 
                     <div className="brand-information">
 
