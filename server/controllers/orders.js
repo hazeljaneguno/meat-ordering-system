@@ -1156,34 +1156,61 @@ const orderNumber = String(updatedOrder._id)
 
 emailSubject = `Order #${orderNumber} — ${emailSubject}`;
 
-/* =================================
-   SEND PHONE AND EMAIL NOTIFICATIONS
-================================= */
+/* =========================================
+   SEND IMMEDIATE NOTIFICATIONS
+========================================= */
 
-await Promise.allSettled([
+const startedAt = Date.now();
 
-    sendPushNotification(
+const [emailResult, pushResult] =
+    await Promise.allSettled([
 
-        updatedOrder.user,
+        /* SEND GMAIL NOTIFICATION */
 
-        notificationMessage
+        sendEmail(
 
-    ),
+            updatedOrder.user,
 
-    sendEmail(
+            emailSubject,
 
-        updatedOrder.user,
+            notificationMessage,
 
-        emailSubject,
+            emailCategory
 
-        notificationMessage,
+        ),
 
-        emailCategory
 
-    )
+        /* SEND PHONE NOTIFICATION */
 
-]);
+        sendPushNotification(
 
+            updatedOrder.user,
+
+            notificationMessage
+
+        )
+
+    ]);
+
+
+/* =========================================
+   NOTIFICATION RESULTS
+========================================= */
+
+console.log("Notification results:", {
+
+    order: String(updatedOrder._id),
+
+    emailAccepted:
+        emailResult.status === "fulfilled" &&
+        emailResult.value === true,
+
+    pushTaskCompleted:
+        pushResult.status === "fulfilled",
+
+    duration: `${Date.now() - startedAt}ms`
+
+});
 
 /* =================================
    RETURN UPDATED ORDER
