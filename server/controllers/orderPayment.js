@@ -355,14 +355,31 @@ export default function register(app) {
             );
 
 
-            /* SEND CUSTOMER NOTIFICATION */
+/* ========================================
+   SEND PAYMENT NOTIFICATIONS
+======================================== */
 
-            await sendPush(
-                updatedOrder.user,
-                message
-            );
+const orderNumber = String(updatedOrder._id)
+    .slice(-8)
+    .toUpperCase();
 
-            res.json(updatedOrder);
+const subject =
+    updatedOrder.paymentStatus === "Paid"
+        ? `Order #${orderNumber} — Fully paid`
+        : `Order #${orderNumber} — Payment received`;
+
+const notificationResult = await sendPaymentNotification(
+    updatedOrder.user,
+    subject,
+    message
+);
+
+console.log(
+    "Payment email accepted:",
+    notificationResult.emailAccepted
+);
+
+res.json(updatedOrder);
 
         })
     );

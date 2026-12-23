@@ -29,7 +29,7 @@ const EMAIL_OPTIONS = [
         key: "orderUpdates",
         title: "Order updates",
         description:
-            "Order placement and confirmation."
+            "Order placement, confirmation and preparation."
     },
 
     {
