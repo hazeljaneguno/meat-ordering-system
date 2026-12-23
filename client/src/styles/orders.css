@@ -327,3 +327,336 @@
 
 }
 
+/* ========================================
+   CURRENT DELIVERY STATUS
+======================================== */
+
+.current-delivery-status {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    padding: 16px;
+    margin-top: 6px;
+
+    border-radius: 12px;
+}
+
+.current-status-icon {
+    display: grid;
+    place-items: center;
+
+    width: 44px;
+    height: 44px;
+
+    flex-shrink: 0;
+
+    background: #ffffff90;
+    border-radius: 12px;
+
+    font-size: 24px;
+}
+
+.current-status-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.current-status-info strong {
+    display: block;
+
+    margin-bottom: 5px;
+
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.current-status-info p {
+    margin: 0;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   DELIVERY TIMELINE
+======================================== */
+
+.delivery-timeline {
+    display: flex;
+    flex-direction: column;
+
+    padding: 12px 4px;
+}
+
+.delivery-step {
+    position: relative;
+
+    display: flex;
+    align-items: flex-start;
+
+    gap: 14px;
+
+    min-height: 58px;
+
+    padding-bottom: 16px;
+}
+
+
+/* CONNECTING LINE */
+
+.delivery-step:not(:last-child)::after {
+    content: "";
+
+    position: absolute;
+
+    top: 34px;
+    bottom: 0;
+    left: 16px;
+
+    width: 2px;
+
+    background: #e5e7eb;
+}
+
+.delivery-step.completed::after {
+    background: #16a34a;
+}
+
+.delivery-step:last-child {
+    min-height: auto;
+    padding-bottom: 0;
+}
+
+
+/* ========================================
+   TIMELINE ICON
+======================================== */
+
+.delivery-step-icon {
+    position: relative;
+    z-index: 1;
+
+    display: grid;
+    place-items: center;
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    background: #f3f4f6;
+    color: #9ca3af;
+
+    border-radius: 50%;
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.delivery-step.completed .delivery-step-icon {
+    background: #15803d;
+    color: #ffffff;
+}
+
+.delivery-step.current .delivery-step-icon {
+    background: #991b1b;
+    color: #ffffff;
+
+    box-shadow: 0 0 0 4px #fee2e2;
+}
+
+
+/* ========================================
+   TIMELINE CONTENT
+======================================== */
+
+.delivery-step-content {
+    display: flex;
+    flex-direction: column;
+
+    justify-content: center;
+
+    gap: 5px;
+
+    min-height: 34px;
+    min-width: 0;
+}
+
+.delivery-step-content strong {
+    color: #9ca3af;
+
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.delivery-step.completed
+.delivery-step-content strong {
+    color: #15803d;
+}
+
+.delivery-step.current
+.delivery-step-content strong {
+    color: #991b1b;
+    font-weight: 700;
+}
+
+.delivery-step-content small {
+    color: #991b1b;
+    font-size: 11px;
+}
+
+
+/* ========================================
+   ADMIN STATUS BUTTON
+======================================== */
+
+.order-card .update-status-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+}
+
+.next-status-icon {
+    font-size: 18px;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+
+    .current-delivery-status {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .current-status-icon {
+        width: 38px;
+        height: 38px;
+
+        font-size: 20px;
+    }
+
+    .current-status-info strong {
+        font-size: 14px;
+    }
+
+    .current-status-info p {
+        font-size: 12px;
+    }
+
+    .delivery-step {
+        min-height: 52px;
+        gap: 12px;
+    }
+
+    .delivery-step-content strong {
+        font-size: 13px;
+    }
+
+}
+/* ========================================
+   TWO-COLUMN ORDER ACTION BUTTONS
+======================================== */
+
+.order-button-grid {
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 10px;
+    width: 100%;
+}
+
+.order-card .order-button-grid button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+
+    margin: 0;
+    padding: 10px;
+
+    border-radius: 9px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    white-space: normal;
+    line-height: 1.4;
+}
+
+
+/* VIEW DETAILS BUTTON */
+
+.order-card .order-button-grid .order-details-toggle {
+    background: #ffffff;
+    color: #991b1b;
+
+    border: 1px solid #991b1b;
+}
+
+.order-card .order-details-toggle:hover {
+    background: #fef2f2;
+}
+
+
+/* UPDATE STATUS BUTTON */
+
+.order-card .order-button-grid .update-status-button {
+    background: #991b1b;
+    color: #ffffff;
+
+    border: 1px solid #991b1b;
+}
+
+
+/* SINGLE BUTTON */
+
+.order-button-grid > button:only-child {
+    grid-column: 1 / -1;
+}
+
+
+/* NOTIFICATION NOTE */
+
+.order-action-note {
+    display: block;
+
+    text-align: center;
+
+    color: #888888;
+    font-size: 11px;
+}
+
+
+/* CELLPHONE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    .order-button-grid {
+        gap: 8px;
+    }
+
+    .order-card .order-button-grid button {
+        padding: 10px 8px;
+        font-size: 12px;
+    }
+
+    .next-status-icon {
+        font-size: 15px;
+    }
+
+}

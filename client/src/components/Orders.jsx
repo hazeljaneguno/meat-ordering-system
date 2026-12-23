@@ -4,7 +4,9 @@ import { api } from "../services/api";
 
 import {
     money,
-    stages
+    stages,
+    getStatusLabel,
+    getStatusInfo
 } from "../utils/constants";
 
 import "../styles/orders.css";
@@ -288,8 +290,8 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
 
                     <span>
                         {status === "All"
-                            ? "All orders"
-                            : status}
+    ? "All orders"
+    : getStatusLabel(status)}
                     </span>
 
                     <small>
@@ -630,19 +632,21 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
 
                                 </div>
 
-                                <span
-                                    className={
-                                        `order-status ${
-                                            String(order.status)
-                                                .toLowerCase()
-                                                .replace(/\s+/g, "-")
-                                        }`
-                                    }
-                                >
+                               <span
+    className="order-status"
+    style={{
+        color: getStatusInfo(order.status).color,
+        background: getStatusInfo(order.status).background
+    }}
+>
 
-                                    {order.status}
+    {getStatusInfo(order.status).icon}
 
-                                </span>
+    {" "}
+
+    {getStatusLabel(order.status)}
+
+</span>
 
                             </div>
 
@@ -697,39 +701,162 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
                             </div>
 
 
-                            {/* DELIVERY PROGRESS */}
+{/* =====================================
+    DELIVERY PROGRESS
+===================================== */}
 
-                            <div className="order-progress">
+<div className="order-progress">
 
-                                <div className="progress-heading">
+    {/* PROGRESS HEADING */}
 
-                                    <strong>Delivery progress</strong>
+    <div className="progress-heading">
 
-                                    <small>
-                                        {order.status}
-                                    </small>
+        <strong>Delivery progress</strong>
 
-                                </div>
+        <small>
+            {currentIndex >= 0
+                ? Math.round(
+                    ((currentIndex + 1) /
+                    stages.length) * 100
+                )
+                : 0}%
+        </small>
 
-                                <div className="progress-track">
+    </div>
 
-                                    <div
-                                        className="progress-fill"
-                                        style={{
-                                            width: `${
-                                                currentIndex >= 0
-                                                    ? (
-                                                        (currentIndex + 1) /
-                                                        stages.length
-                                                    ) * 100
-                                                    : 0
-                                            }%`
-                                        }}
-                                    />
 
-                                </div>
+    {/* PROGRESS BAR */}
 
-                            </div>
+    <div
+        className="progress-track"
+        role="progressbar"
+        aria-label="Delivery progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={
+            currentIndex >= 0
+                ? Math.round(
+                    ((currentIndex + 1) /
+                    stages.length) * 100
+                )
+                : 0
+        }
+    >
+
+        <div
+            className="progress-fill"
+            style={{
+                width: `${
+                    currentIndex >= 0
+                        ? ((currentIndex + 1) /
+                            stages.length) * 100
+                        : 0
+                }%`
+            }}
+        />
+
+    </div>
+
+
+    {/* CURRENT STATUS */}
+
+    <div
+        className="current-delivery-status"
+        style={{
+            background:
+                getStatusInfo(order.status).background,
+
+            color:
+                getStatusInfo(order.status).color
+        }}
+    >
+
+        <div className="current-status-icon">
+
+            {getStatusInfo(order.status).icon}
+
+        </div>
+
+        <div className="current-status-info">
+
+            <strong>
+                {getStatusLabel(order.status)}
+            </strong>
+
+            <p>
+                {getStatusInfo(order.status).description}
+            </p>
+
+        </div>
+
+    </div>
+
+
+    {/* DELIVERY TRACKING TIMELINE */}
+
+    {currentIndex >= 0 && (
+
+        <div className="delivery-timeline">
+
+            {stages.map((stage, index) => {
+
+                const completed =
+                    index < currentIndex;
+
+                const current =
+                    index === currentIndex;
+
+                return (
+
+                    <div
+                        key={stage}
+                        className={`delivery-step ${
+                            completed
+                                ? "completed"
+                                : current
+                                    ? "current"
+                                    : "waiting"
+                        }`}
+                        aria-current={
+                            current ? "step" : undefined
+                        }
+                    >
+
+                        <div className="delivery-step-icon">
+
+                            {completed
+                                ? "✓"
+                                : getStatusInfo(stage).icon}
+
+                        </div>
+
+                        <div className="delivery-step-content">
+
+                            <strong>
+                                {getStatusLabel(stage)}
+                            </strong>
+
+                            {current && (
+
+                                <small>
+                                    Current status
+                                </small>
+
+                            )}
+
+                        </div>
+
+                    </div>
+
+                );
+
+            })}
+
+        </div>
+
+    )}
+
+</div>
 
 
                             {/* SHOW ORDER DETAILS */}
@@ -839,35 +966,76 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
                                 {[["paid","Fully paid"],["cod","Unpaid balance — due today"],["credit","Unpaid balance — pay after one week"]].filter(([v])=>v==="paid" || order.paymentStatus!=="Paid").map(([v,label])=><label className="order-payment-choice" key={v}><input type="radio" name={`payment-${order._id}`} checked={choice===v} onChange={()=>setChoice(v)} disabled={updating!==null}/>{label}</label>)}
                                 <div className="order-payment-actions"><button type="button" disabled={updating!==null} onClick={()=>setDelivery(null)}>Cancel</button><button type="button" disabled={!choice || updating!==null} onClick={()=>updateStatus(order,choice)}>Confirm delivery</button></div>
                             </section>}
-                            {/* ADMIN DELIVERY CONTROL */}
 
-                            {admin && nextStatus && delivery !== order._id && (
 
-                                <div className="order-actions">
+{/* ORDER ACTION BUTTONS */}
 
-                                    <button
-                                        type="button"
-                                        className="update-status-button"
-                                        disabled={updating !== null}
-                                        onClick={() =>
-                                            updateStatus(order)
-                                        }
-                                    >
+<div className="order-button-grid">
 
-                                        {isUpdating
-                                            ? "Updating..."
-                                            : `Mark ${nextStatus}`}
+    {/* VIEW ORDER DETAILS */}
 
-                                    </button>
+    <button
+        type="button"
+        className="order-details-toggle"
+        aria-expanded={!!isExpanded}
+        onClick={() => toggleDetails(order._id)}
+    >
+        <span>
+            {isExpanded
+                ? "Hide details"
+                : "View details"}
+        </span>
 
-                                    <small>
-                                        This update may notify
-                                        the customer.
-                                    </small>
+        <span>
+            {isExpanded ? "−" : "+"}
+        </span>
+    </button>
 
-                                </div>
 
-                            )}
+    {/* UPDATE DELIVERY STATUS */}
+
+    {admin && nextStatus && delivery !== order._id && (
+
+        <button
+            type="button"
+            className="update-status-button"
+            disabled={updating !== null}
+            onClick={() => updateStatus(order)}
+        >
+
+            {isUpdating ? (
+
+                "Updating..."
+
+            ) : (
+
+                <>
+
+                    <span className="next-status-icon">
+                        {getStatusInfo(nextStatus).icon}
+                    </span>
+
+                    <span>
+                        Mark {getStatusLabel(nextStatus)}
+                    </span>
+
+                </>
+
+            )}
+
+        </button>
+
+    )}
+
+</div>
+
+{admin && nextStatus && delivery !== order._id && (
+
+    <small className="order-action-note">
+        This update may notify the customer.
+    </small>
+
+)}
 
                         </article>
 
