@@ -1,3 +1,4 @@
+
 /* ========================================
    FOOTER DESIGN
 ======================================== */
@@ -6,7 +7,15 @@
     width: 100%;
     box-sizing: border-box;
 
-    margin-top: 40px;
+    /* STICKY FOOTER LAYOUT */
+
+    margin-top: auto;
+    margin-bottom: 0;
+
+    flex-shrink: 0;
+
+    position: static;
+
     padding: 30px 20px 20px;
 
     background: #222222;
@@ -15,8 +24,15 @@
     text-align: center;
 }
 
+
+/* ========================================
+   FOOTER BRAND
+======================================== */
+
 .footer-brand h3 {
     margin: 0 0 8px;
+
+    color: #ffffff;
 
     font-size: 22px;
     font-weight: 700;
@@ -26,11 +42,15 @@
     margin: 0;
 
     color: #bdbdbd;
+
     font-size: 13px;
+    line-height: 1.6;
 }
 
 
-/* FOOTER LINKS */
+/* ========================================
+   FOOTER LINKS
+======================================== */
 
 .footer-links {
     display: flex;
@@ -73,13 +93,23 @@
     height: 2px;
 
     background: #ef4444;
+
     border-radius: 2px;
 }
 
+.footer-links a:focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 4px;
+}
 
-/* COPYRIGHT */
+
+/* ========================================
+   COPYRIGHT
+======================================== */
 
 .footer-bottom {
+    width: 100%;
+
     padding-top: 18px;
 
     border-top: 1px solid #ffffff20;
@@ -87,47 +117,26 @@
 
 .footer-bottom small {
     color: #aaaaaa;
+
     font-size: 12px;
+    line-height: 1.6;
 }
 
-
-/* MOBILE RESPONSIVE */
-
-@media (max-width: 480px) {
-
-    .shop-footer {
-        padding: 24px 14px 18px;
-    }
-
-    .footer-brand h3 {
-        font-size: 19px;
-    }
-
-    .footer-links {
-        gap: 16px;
-    }
-
-    .footer-links a {
-        font-size: 12px;
-        padding: 12px 0;
-    }
-
-    .footer-bottom small {
-        font-size: 11px;
-    }
-
-}
 
 /* ========================================
    PRIVACY AND TERMS PAGE
-========================================= */
+======================================== */
 
 main.legal-page {
     width: calc(100% - 32px);
     max-width: 900px;
 
+    flex: 0 0 auto;
+
     margin: 30px auto;
     padding: 40px;
+
+    box-sizing: border-box;
 
     background: #ffffff;
     color: #333333;
@@ -138,15 +147,21 @@ main.legal-page {
     box-shadow: 0 4px 20px #00000008;
 
     line-height: 1.8;
+
+    overflow-wrap: anywhere;
 }
 
 
-/* PAGE HEADING */
+/* ========================================
+   LEGAL PAGE HEADING
+======================================== */
 
 .legal-page .legal-heading {
     position: static;
 
     display: block;
+
+    width: 100%;
 
     padding: 0 0 24px;
     margin-bottom: 30px;
@@ -155,36 +170,53 @@ main.legal-page {
     color: #222222;
 
     border-bottom: 1px solid #e5e7eb;
+
     box-shadow: none;
 }
 
 .legal-heading span {
     color: #991b1b;
+
     font-weight: 600;
 }
 
 .legal-heading h1 {
     margin: 12px 0;
+
+    color: #222222;
+
     font-size: 34px;
+    line-height: 1.3;
 }
 
 .legal-heading p {
+    margin: 0;
+
     color: #777777;
+
     font-size: 13px;
 }
 
 
-/* CONTENT */
+/* ========================================
+   LEGAL PAGE CONTENT
+======================================== */
 
 .legal-page section {
     margin-bottom: 28px;
 }
 
+.legal-page section:last-child {
+    margin-bottom: 0;
+}
+
 .legal-page section h2 {
+    margin: 0 0 12px;
+
     color: #991b1b;
 
     font-size: 20px;
-    margin-bottom: 12px;
+    line-height: 1.5;
 }
 
 .legal-page section p,
@@ -201,6 +233,7 @@ main.legal-page {
 
 .legal-page a {
     color: #991b1b;
+
     overflow-wrap: anywhere;
 }
 
@@ -220,21 +253,45 @@ main.legal-page {
 }
 
 
-/* MOBILE RESPONSIVE */
+/* ========================================
+   TABLET RESPONSIVE
+======================================== */
+
+@media (max-width: 768px) {
+
+    main.legal-page {
+        padding: 30px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE LEGAL PAGE
+======================================== */
 
 @media (max-width: 600px) {
 
     main.legal-page {
         width: calc(100% - 20px);
 
-        margin: 12px auto;
+        margin: 12px auto 24px;
         padding: 20px;
 
         border-radius: 12px;
     }
 
+    .legal-page .legal-heading {
+        padding-bottom: 20px;
+        margin-bottom: 24px;
+    }
+
     .legal-heading h1 {
         font-size: 26px;
+    }
+
+    .legal-page section {
+        margin-bottom: 24px;
     }
 
     .legal-page section h2 {
@@ -244,6 +301,67 @@ main.legal-page {
     .legal-page section p,
     .legal-page section li {
         font-size: 14px;
+    }
+
+    .legal-page ul {
+        padding-left: 20px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE FOOTER
+======================================== */
+
+@media (max-width: 480px) {
+
+    .shop-footer {
+        padding: 24px 14px 18px;
+
+        margin-top: auto;
+        margin-bottom: 0;
+    }
+
+    .footer-brand h3 {
+        font-size: 19px;
+    }
+
+    .footer-brand p {
+        font-size: 12px;
+    }
+
+    .footer-links {
+        gap: 16px;
+
+        margin: 16px 0;
+    }
+
+    .footer-links a {
+        font-size: 12px;
+
+        padding: 12px 0;
+    }
+
+    .footer-bottom {
+        padding-top: 14px;
+    }
+
+    .footer-bottom small {
+        font-size: 11px;
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .footer-links a {
+        transition: none;
     }
 
 }
