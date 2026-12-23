@@ -811,12 +811,12 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
                     <div
                         key={stage}
                         className={`delivery-step ${
-                            completed
-                                ? "completed"
-                                : current
-                                    ? "current"
-                                    : "waiting"
-                        }`}
+    completed || (current && stage === "Delivered")
+        ? "completed"
+        : current
+            ? "current"
+            : "waiting"
+}`}
                         aria-current={
                             current ? "step" : undefined
                         }
