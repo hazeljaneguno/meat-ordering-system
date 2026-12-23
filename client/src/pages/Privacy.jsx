@@ -255,6 +255,12 @@ export default function Privacy() {
                             Delivery of authorized notifications.
                         </li>
 
+                        <li>
+    <strong>Resend:</strong> Transactional email
+    delivery for order confirmations, delivery
+    updates, payment confirmations and
+    payment reminders.
+</li>
                     </ul>
 
                     <p>

@@ -2,7 +2,7 @@ import { Resend } from "resend";
 
 import User from "../models/User.js";
 
-
+import { createEmailTemplate } from "./emailTemplates.js";
 /* =========================================
    EMAIL CONFIGURATION
 ========================================= */
@@ -163,17 +163,29 @@ export async function sendEmail(
 
         /* SEND EMAIL */
 
-        const { data, error } = await resend.emails.send({
+const { data, error } = await resend.emails.send({
 
-            from: EMAIL_FROM,
+    from: EMAIL_FROM,
 
-            to: [user.email],
+    to: [user.email],
 
-            subject: subject.trim(),
+    subject: subject.trim(),
 
-            text
+    text,
 
-        });
+    html: createEmailTemplate({
+
+        name: user.name,
+
+        subject: subject.trim(),
+
+        message: message.trim(),
+
+        category
+
+    })
+
+});
 
 
         /* HANDLE EMAIL ERROR */
