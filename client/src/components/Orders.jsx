@@ -25,14 +25,27 @@ export default function Orders({
     refresh
 }) {
 
-    const [updating, setUpdating] = useState(null);
+/* ========================================
+   ORDER STATES
+======================================== */
 
-    const [expanded, setExpanded] = useState({});
-    const [filter, setFilter] = useState("All");
-    const [statusFilter, setStatusFilter] = useState("All");
-    const [search, setSearch] = useState("");
-    const [delivery, setDelivery] = useState(null);
-    const [choice, setChoice] = useState("");
+const [updating, setUpdating] = useState(null);
+
+const [expanded, setExpanded] = useState({});
+
+const [filter, setFilter] = useState("All");
+
+const [statusFilter, setStatusFilter] = useState("All");
+
+const [search, setSearch] = useState("");
+
+const [delivery, setDelivery] = useState(null);
+
+const [choice, setChoice] = useState("");
+
+/* MOBILE PAYMENT MENU */
+
+const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
     const balance = o => Math.max(0, Math.round(Number(o.total)*100) - Math.round(Number(o.amountPaid || 0)*100))/100;
     const verified = o => ["Unpaid", "Partially paid", "Overdue", "Paid"].includes(o.paymentStatus);
     const unpaid = o => o.status === "Delivered" && verified(o) && balance(o)>0;
@@ -262,9 +275,15 @@ export default function Orders({
                         statusFilter === status
                     }
 
-                    onClick={() =>
-                        setStatusFilter(status)
-                    }
+                    onClick={() => {
+
+    setStatusFilter(status);
+
+    setFilter("All");
+
+    setPaymentMenuOpen(false);
+
+}}
                 >
 
                     <span>
@@ -308,34 +327,137 @@ export default function Orders({
                 }
             />
 
-            <select
-                aria-label="Payment status"
+{/* DESKTOP PAYMENT DROPDOWN */}
 
-                value={filter}
+<select
+    className="desktop-payment-select"
+    aria-label="Payment status"
+    value={filter}
+    onChange={event => setFilter(event.target.value)}
+>
+    {paymentOptions.map(status => (
 
-                onChange={event =>
-                    setFilter(event.target.value)
-                }
-            >
+        <option key={status} value={status}>
+
+            {status === "All"
+                ? "All payments"
+                : status}
+
+            {" "}({paymentCount(status)})
+
+        </option>
+
+    ))}
+</select>
+
+
+{/* MOBILE PAYMENT BUTTON */}
+
+<button
+    type="button"
+    className="mobile-payment-select"
+    aria-haspopup="dialog"
+    aria-expanded={paymentMenuOpen}
+    onClick={() => setPaymentMenuOpen(true)}
+>
+
+    <span>
+        {filter === "All"
+            ? "All payments"
+            : filter}
+
+        {" "}({paymentCount(filter)})
+    </span>
+
+    <span className="payment-chevron">⌄</span>
+
+</button>
+
+
+{/* MOBILE PAYMENT OPTIONS */}
+
+{paymentMenuOpen && (
+
+    <div
+        className="payment-menu-overlay"
+        onClick={() => setPaymentMenuOpen(false)}
+    >
+
+        <section
+            className="payment-menu-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-menu-title"
+            onClick={event => event.stopPropagation()}
+        >
+
+            <div className="payment-menu-handle" />
+
+            <div className="payment-menu-heading">
+
+                <h3 id="payment-menu-title">
+                    Payment status
+                </h3>
+
+                <button
+                    type="button"
+                    aria-label="Close payment options"
+                    onClick={() => setPaymentMenuOpen(false)}
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div className="payment-menu-options">
 
                 {paymentOptions.map(status => (
 
-                    <option
+                    <button
                         key={status}
-                        value={status}
+                        type="button"
+                        aria-pressed={filter === status}
+                        className={
+                            filter === status
+                                ? "active"
+                                : ""
+                        }
+                        onClick={() => {
+
+                            setFilter(status);
+
+                            setPaymentMenuOpen(false);
+
+                        }}
                     >
 
-                        {status === "All"
-                            ? "All payments"
-                            : status}
+                        <span className="payment-radio">
+                            {filter === status && <span />}
+                        </span>
 
-                        {" "}({paymentCount(status)})
+                        <span className="payment-option-name">
 
-                    </option>
+                            {status === "All"
+                                ? "All payments"
+                                : status}
+
+                        </span>
+
+                        <small>
+                            {paymentCount(status)}
+                        </small>
+
+                    </button>
 
                 ))}
 
-            </select>
+            </div>
+
+        </section>
+
+    </div>
+
+)}
 
         </div>
 
