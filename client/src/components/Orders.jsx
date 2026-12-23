@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 import { api } from "../services/api";
-
+import { createPortal } from "react-dom";
 import {
     money,
     stages,
@@ -48,6 +48,40 @@ const [choice, setChoice] = useState("");
 /* MOBILE PAYMENT MENU */
 
 const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
+/* ========================================
+   LOCK PAGE SCROLL WHEN PAYMENT MENU OPENS
+======================================== */
+
+useEffect(() => {
+
+    if (!paymentMenuOpen) return;
+
+    const scrollY = window.scrollY;
+
+    const previousStyles = {
+        position: document.body.style.position,
+        top: document.body.style.top,
+        width: document.body.style.width,
+        overflow: document.body.style.overflow
+    };
+
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+
+        Object.assign(
+            document.body.style,
+            previousStyles
+        );
+
+        window.scrollTo(0, scrollY);
+
+    };
+
+}, [paymentMenuOpen]);
     const balance = o => Math.max(0, Math.round(Number(o.total)*100) - Math.round(Number(o.amountPaid || 0)*100))/100;
     const verified = o => ["Unpaid", "Partially paid", "Overdue", "Paid"].includes(o.paymentStatus);
     const unpaid = o => o.status === "Delivered" && verified(o) && balance(o)>0;
@@ -378,7 +412,7 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
 
 {/* MOBILE PAYMENT OPTIONS */}
 
-{paymentMenuOpen && (
+{paymentMenuOpen && createPortal (
 
     <div
         className="payment-menu-overlay"
@@ -458,6 +492,8 @@ const [paymentMenuOpen, setPaymentMenuOpen] = useState(false);
         </section>
 
     </div>
+
+    document.body
 
 )}
 
