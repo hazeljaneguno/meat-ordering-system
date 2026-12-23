@@ -660,3 +660,34 @@
     }
 
 }
+
+/* ========================================
+   CURRENT STATUS CIRCLE ANIMATION
+======================================== */
+
+.delivery-step.current .delivery-step-icon {
+    position: relative;
+
+    background: #991b1b;
+    color: #ffffff;
+
+    border-radius: 50%;
+
+    animation: statusPulse 1.8s ease-out infinite;
+}
+
+@keyframes statusPulse {
+
+    0% {
+        box-shadow: 0 0 0 0 rgba(153, 27, 27, 0.6);
+    }
+
+    70% {
+        box-shadow: 0 0 0 12px rgba(153, 27, 27, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(153, 27, 27, 0);
+    }
+
+}
