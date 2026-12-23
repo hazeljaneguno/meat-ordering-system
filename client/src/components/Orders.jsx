@@ -29,13 +29,47 @@ export default function Orders({
 
     const [expanded, setExpanded] = useState({});
     const [filter, setFilter] = useState("All");
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [search, setSearch] = useState("");
     const [delivery, setDelivery] = useState(null);
     const [choice, setChoice] = useState("");
     const balance = o => Math.max(0, Math.round(Number(o.total)*100) - Math.round(Number(o.amountPaid || 0)*100))/100;
     const verified = o => ["Unpaid", "Partially paid", "Overdue", "Paid"].includes(o.paymentStatus);
     const unpaid = o => o.status === "Delivered" && verified(o) && balance(o)>0;
-    const overdue = o => unpaid(o) && o.paymentDueDate && new Date(o.paymentDueDate).getTime()<Date.now();
-    const visible = orders.filter(o => filter === "All" || (filter === "Unpaid" && unpaid(o)) || (filter === "Overdue" && overdue(o)) || (filter === "Paid" && o.paymentStatus === "Paid") || (filter === "Unverified" && !verified(o)));
+    const manilaDate = value => {
+        const date = new Date(value);
+        if (!Number.isFinite(date.getTime())) return "";
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(date);
+        const part = type => parts.find(p => p.type === type)?.value;
+        return `${part("year")}-${part("month")}-${part("day")}`;
+    };
+    const overdue = o => unpaid(o) && !!o.paymentDueDate &&
+        !!manilaDate(o.paymentDueDate) && manilaDate(o.paymentDueDate) < manilaDate(new Date());
+
+    const statusOptions = [...new Set(["All", ...stages, ...orders.map(o => o.status).filter(Boolean)])];
+    const paymentOptions = ["All", "Unpaid", "Partially paid", "Overdue", "Paid", "Unverified"];
+    function matchesPayment(o, value) {
+        switch (value) {
+            case "Unpaid": return unpaid(o);
+            case "Partially paid": return unpaid(o) && Number(o.amountPaid || 0) > 0;
+            case "Overdue": return overdue(o);
+            case "Paid": return o.paymentStatus === "Paid";
+            case "Unverified": return !verified(o);
+            default: return true;
+        }
+    }
+    const statusCount = status => orders.filter(o => status === "All" || o.status === status).length;
+    const paymentCount = status => orders.filter(o => matchesPayment(o, status)).length;
+    const keyword = search.trim().toLowerCase();
+    const visible = orders.filter(o =>
+        (statusFilter === "All" || o.status === statusFilter) &&
+        matchesPayment(o, filter) &&
+        [o._id, o.name, o.phone, o.location, o.address, o.status]
+            .map(v => String(v ?? "")).join(" ").toLowerCase().includes(keyword)
+    );
+
     async function paymentAction(order, body, reminder = false) {
         if (!admin || updating) return;
         setUpdating(order._id);
@@ -196,41 +230,239 @@ export default function Orders({
             </div>
 
 
-            {/* EMPTY ORDERS */}
+{/* =====================================
+    ORDER MANAGEMENT LAYOUT
+===================================== */}
 
-            {orders.length === 0 && (
+<div className="orders-layout">
 
-                <div className="orders-empty">
+    {/* =================================
+        LEFT SIDEBAR
+    ================================= */}
 
-                    <h3>No orders yet</h3>
+    <aside className="orders-sidebar">
 
-                    <p>
-                        {admin
-                            ? "Customer orders will appear here."
-                            : "Your placed orders will appear here."}
-                    </p>
+        <h3>Order status</h3>
 
-                    {!admin && (
+        <div className="order-status-filters">
 
-                        <button onClick={() => T("Shop")}>
-                            Browse products
-                        </button>
+            {statusOptions.map(status => (
+
+                <button
+                    key={status}
+                    type="button"
+
+                    className={
+                        statusFilter === status
+                            ? "active"
+                            : ""
+                    }
+
+                    aria-pressed={
+                        statusFilter === status
+                    }
+
+                    onClick={() =>
+                        setStatusFilter(status)
+                    }
+                >
+
+                    <span>
+                        {status === "All"
+                            ? "All orders"
+                            : status}
+                    </span>
+
+                    <small>
+                        {statusCount(status)}
+                    </small>
+
+                </button>
+
+            ))}
+
+        </div>
+
+    </aside>
+
+
+    {/* =================================
+        RIGHT CONTENT
+    ================================= */}
+
+    <div className="orders-content">
+
+        {/* SEARCH AND PAYMENT FILTER */}
+
+        <div className="orders-toolbar">
+
+            <input
+                type="search"
+                placeholder="Search orders..."
+                aria-label="Search orders"
+
+                value={search}
+
+                onChange={event =>
+                    setSearch(event.target.value)
+                }
+            />
+
+            <select
+                aria-label="Payment status"
+
+                value={filter}
+
+                onChange={event =>
+                    setFilter(event.target.value)
+                }
+            >
+
+                {paymentOptions.map(status => (
+
+                    <option
+                        key={status}
+                        value={status}
+                    >
+
+                        {status === "All"
+                            ? "All payments"
+                            : status}
+
+                        {" "}({paymentCount(status)})
+
+                    </option>
+
+                ))}
+
+            </select>
+
+        </div>
+
+
+        {/* RESET FILTERS */}
+
+        {(
+            statusFilter !== "All" ||
+            filter !== "All" ||
+            search.trim()
+        ) && (
+
+            <button
+                type="button"
+                className="reset-order-filters"
+
+                onClick={() => {
+
+                    setStatusFilter("All");
+
+                    setFilter("All");
+
+                    setSearch("");
+
+                }}
+            >
+
+                Reset filters
+
+            </button>
+
+        )}
+
+
+        {/* OUTSTANDING BALANCE */}
+
+        {admin && (
+
+            <div className="orders-outstanding">
+
+                <span>
+                    Outstanding delivered balance
+                </span>
+
+                <strong>
+
+                    {money(
+
+                        orders
+                            .filter(unpaid)
+                            .reduce(
+                                (total, order) =>
+                                    total + balance(order),
+                                0
+                            )
 
                     )}
 
+                </strong>
+
+            </div>
+
+        )}
+
+
+        {/* RESULTS HEADING */}
+
+        <div className="orders-result-heading">
+
+            <h3>
+
+                {statusFilter === "All"
+                    ? "All orders"
+                    : statusFilter}
+
+                {" "}({visible.length})
+
+            </h3>
+
+        </div>
+
+
+        {/* EMPTY RESULTS */}
+
+        {!visible.length && (
+
+            <div className="orders-empty">
+
+                <div className="orders-empty-icon">
+                    📦
                 </div>
 
-            )}
+                <h3>
 
+                    {orders.length === 0
+                        ? "No orders yet"
+                        : "No matching orders"}
 
-            {/* ORDER LIST */}
+                </h3>
 
-            <div className="order-payment-filters">
-                { ["All", "Unpaid", "Overdue", "Paid", "Unverified"].map(f => <button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>) }
+                <p>
+
+                    {orders.length === 0
+                        ? "Orders will appear here."
+                        : "No orders match your selected filters."}
+
+                </p>
+
+                {!admin && orders.length === 0 && (
+
+                    <button
+                        type="button"
+                        onClick={() => T("Shop")}
+                    >
+                        Browse products
+                    </button>
+
+                )}
+
             </div>
-            {admin && <p>Outstanding delivered balance: <strong>{money(orders.filter(unpaid).reduce((n,o)=>n+balance(o),0))}</strong></p>}
-            {!visible.length && orders.length>0 && <p>No matching orders.</p>}
-            <div className="orders-list">
+
+        )}
+
+
+        {/* ORDER LIST */}
+
+        <div className="orders-list">
 
                 {visible.map(order => {
 
@@ -522,6 +754,9 @@ export default function Orders({
                 })}
 
             </div>
+
+        </div> {/* orders-content */}
+    </div> {/* orders-layout */}
 
         </section>
 
