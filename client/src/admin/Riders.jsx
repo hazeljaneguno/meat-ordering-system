@@ -657,26 +657,28 @@ export default function Riders() {
 
 
                     {/* SUBMIT BUTTON */}
-
-                    <button
-
-                        type="submit"
-
-                        className="rider-primary-button"
-
-                        disabled={busy}
-
-                    >
-
-                        {busy
-
-                            ? "Please wait..."
-
-                            : "Create rider account"
-
-                        }
-
-                    </button>
+<button
+    type="button"
+    className="rider-primary-button"
+    disabled={
+        busy ||
+        loading ||
+        locked ||
+        id === assignedId
+    }
+    onClick={saveAssignment}
+>
+    {busy
+        ? "Saving..."
+        : locked
+            ? "Assignment finalized"
+            : id === assignedId && assignedId
+                ? "Rider already assigned"
+                : assignedId
+                    ? "Change rider"
+                    : "Assign rider"
+    }
+</button>
 
                 </form>
 
@@ -952,16 +954,22 @@ export function RiderAssignment({
     }, [assignedId]);
 
 
-    /* COMPLETED ORDER PROTECTION */
+/* =====================================
+   RIDER ASSIGNMENT PROTECTION
+===================================== */
 
-    const locked = [
+const locked = [
 
-        "Arrived",
-        "Delivered",
-        "Cancelled",
-        "Canceled"
+    "Delivered",
+    "Cancelled",
+    "Canceled"
 
-    ].includes(order.status);
+].includes(order.status) ||
+
+(
+    order.status === "Arrived" &&
+    Boolean(assignedId)
+);
 
 
     /* FIND ASSIGNED RIDER */
@@ -1197,16 +1205,18 @@ export function RiderAssignment({
             </button>
 
 
-            {locked && (
+{locked && (
 
-                <small>
+    <small className="rider-lock-message">
 
-                    Rider assignment is locked
-                    for this order status.
+        {assignedId
+            ? "Delivery rider assignment finalized."
+            : "This order is closed. No rider was assigned."
+        }
 
-                </small>
+    </small>
 
-            )}
+)}
 
 
             {error && (

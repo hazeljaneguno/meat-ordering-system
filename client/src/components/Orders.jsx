@@ -712,21 +712,58 @@ useEffect(() => {
 
 
                             {/* DELIVERY RIDER ASSIGNMENT */}
-                            {admin && (
-                                <details className="rider-assignment">
-                                    <summary>
-                                        {order.assignedRider
-                                            ? `Delivery rider: ${order.assignedRider?.name || order.assignedRiderName || "Assigned"}`
-                                            : "Assign delivery rider — Unassigned"}
-                                        {order.acceptedAt ? " · Accepted" : ""}
-                                    </summary>
-                                    {!["Arrived", "Delivered", "Cancelled", "Canceled"].includes(order.status) ? (
-                                        <RiderAssignment order={order} refresh={refresh} />
-                                    ) : (
-                                        <small>Rider assignment is locked for this order.</small>
-                                    )}
-                                </details>
-                            )}
+
+{admin && (
+
+    <details className="rider-assignment">
+
+        <summary>
+
+            {order.assignedRider
+                ? `Delivery rider: ${
+                    order.assignedRider?.name ||
+                    order.assignedRiderName ||
+                    "Assigned"
+                }`
+                : "Assign delivery rider — Unassigned"
+            }
+
+            {order.acceptedAt ? " · Accepted" : ""}
+
+        </summary>
+
+        {[
+            "Delivered",
+            "Cancelled",
+            "Canceled"
+        ].includes(order.status) ||
+
+        (
+            order.status === "Arrived" &&
+            Boolean(order.assignedRider)
+        ) ? (
+
+            <small>
+
+                {order.assignedRider
+                    ? "Delivery rider assignment finalized."
+                    : "No rider was assigned to this order."
+                }
+
+            </small>
+
+        ) : (
+
+            <RiderAssignment
+                order={order}
+                refresh={refresh}
+            />
+
+        )}
+
+    </details>
+
+)}
                             {(activeStatus(order.status) || canAddPin(order,admin) || (admin && valid(order.deliveryLocation))) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{canAddPin(order,admin)?"Add delivery location":admin?"Delivery map / GPS":"Track delivery"}</button>}
                             <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
                                 <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
