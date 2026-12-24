@@ -1,0 +1,929 @@
+
+/* ========================================
+   DELIVERY DESTINATIONS THEME
+======================================== */
+
+.destinations-page {
+    --delivery-primary: #b91c1c;
+    --delivery-dark: #991b1b;
+    --delivery-light: #fef2f2;
+    --delivery-border: #e5e7eb;
+    --delivery-text: #1f2937;
+    --delivery-muted: #6b7280;
+
+    display: grid;
+    gap: 20px;
+
+    width: 100%;
+    max-width: 1440px;
+
+    margin: auto;
+    color: var(--delivery-text);
+}
+
+.destinations-page * {
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   PAGE HEADER
+======================================== */
+
+.destinations-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.destinations-heading h2 {
+    margin: 0 0 6px;
+    font-size: 26px;
+}
+
+.destinations-heading p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--delivery-muted);
+}
+
+.destinations-icon {
+    display: grid;
+    place-items: center;
+
+    width: 60px;
+    height: 60px;
+
+    flex-shrink: 0;
+
+    background: var(--delivery-light);
+    border-radius: 18px;
+
+    font-size: 30px;
+}
+
+
+/* ========================================
+   DELIVERY STATISTICS
+======================================== */
+
+.destinations-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.destinations-stats article {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 18px;
+
+    background: white;
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 14px;
+}
+
+.destinations-stats small {
+    color: var(--delivery-muted);
+    font-size: 13px;
+}
+
+.destinations-stats strong {
+    color: var(--delivery-primary);
+    font-size: 30px;
+}
+
+
+/* ========================================
+   DESKTOP DESTINATIONS LAYOUT
+======================================== */
+
+.destinations-layout {
+    display: grid;
+
+    grid-template-columns:
+        minmax(280px, 350px)
+        minmax(0, 1fr);
+
+    align-items: start;
+    gap: 20px;
+}
+
+
+/* ========================================
+   DESTINATION SIDEBAR
+======================================== */
+
+.destinations-sidebar {
+    display: grid;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 16px;
+
+    background: white;
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 16px;
+
+    position: sticky;
+    top: 85px;
+}
+
+.destinations-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.destinations-list-heading h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.destinations-list-heading span {
+    font-size: 11px;
+    color: var(--delivery-muted);
+}
+
+
+/* ========================================
+   INPUTS AND FILTERS
+======================================== */
+
+.destinations-page input,
+.destinations-page select {
+    width: 100%;
+    min-width: 0;
+
+    padding: 12px;
+
+    background: white;
+    color: var(--delivery-text);
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 10px;
+
+    font-size: 13px;
+    outline: none;
+}
+
+.destinations-page input:focus,
+.destinations-page select:focus {
+    border-color: var(--delivery-primary);
+    box-shadow: 0 0 0 3px #b91c1c12;
+}
+
+
+/* ========================================
+   DESTINATION LIST
+======================================== */
+
+.destination-list {
+    display: grid;
+    gap: 10px;
+
+    max-height: 65dvh;
+
+    overflow-y: auto;
+
+    padding: 2px;
+    scrollbar-width: thin;
+}
+
+.destination-option {
+    display: grid;
+    gap: 10px;
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 14px;
+
+    background: white;
+    color: var(--delivery-text);
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 12px;
+
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+.destination-option:hover {
+    background: #fffafa;
+    border-color: #fca5a5;
+}
+
+.destination-option.selected {
+    background: var(--delivery-light);
+    border-color: var(--delivery-primary);
+
+    box-shadow:
+        inset 0 0 0 1px var(--delivery-primary);
+}
+
+.destination-option-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.destination-pin {
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+
+    flex-shrink: 0;
+
+    background: var(--delivery-light);
+    border-radius: 12px;
+
+    font-size: 19px;
+}
+
+.destination-name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    flex: 1;
+    min-width: 0;
+}
+
+.destination-name strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.destination-name small {
+    font-size: 12px;
+    color: var(--delivery-muted);
+}
+
+.destination-radio {
+    display: grid;
+    place-items: center;
+
+    width: 22px;
+    height: 22px;
+
+    flex-shrink: 0;
+
+    border: 1px solid #d1d5db;
+    border-radius: 50%;
+
+    font-size: 12px;
+}
+
+.destination-option.selected .destination-radio {
+    background: var(--delivery-primary);
+    color: white;
+
+    border-color: var(--delivery-primary);
+}
+
+.destination-order-id,
+.destination-window {
+    font-size: 11px;
+    color: var(--delivery-muted);
+}
+
+.destination-option-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding-top: 10px;
+
+    border-top: 1px solid var(--delivery-border);
+}
+
+.destination-option-bottom strong {
+    color: var(--delivery-primary);
+    font-size: 14px;
+}
+
+.destination-no-pin {
+    color: #b45309;
+    font-size: 11px;
+}
+
+
+/* ========================================
+   DELIVERY STATUS
+======================================== */
+
+.destination-status {
+    display: inline-flex;
+    align-items: center;
+
+    width: fit-content;
+
+    padding: 5px 9px;
+
+    background: var(--delivery-light);
+    color: var(--delivery-primary);
+
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   DESTINATION MAIN CONTENT
+======================================== */
+
+.destination-main {
+    display: grid;
+    gap: 16px;
+
+    min-width: 0;
+}
+
+.destination-map-card {
+    display: grid;
+    gap: 14px;
+
+    min-width: 0;
+    padding: 18px;
+
+    background: white;
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 16px;
+}
+
+.destination-map-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.destination-map-heading small {
+    color: var(--delivery-muted);
+    font-size: 12px;
+}
+
+.destination-map-heading h3 {
+    margin: 6px 0;
+    font-size: 21px;
+}
+
+.destination-map-heading p {
+    margin: 0;
+    color: var(--delivery-muted);
+    font-size: 13px;
+}
+
+
+/* ========================================
+   RESPONSIVE DESTINATION MAP
+======================================== */
+
+.destination-map {
+    position: relative;
+
+    min-width: 0;
+
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+.destination-map .delivery-map {
+    height: clamp(320px, 45dvh, 520px);
+}
+
+.destination-map-label {
+    position: absolute;
+
+    top: 12px;
+    left: 12px;
+
+    max-width: calc(100% - 80px);
+
+    padding: 9px 12px;
+
+    background: white;
+    color: var(--delivery-text);
+
+    border-radius: 9px;
+
+    box-shadow: 0 2px 10px #0002;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    pointer-events: none;
+    z-index: 6;
+}
+
+
+/* ========================================
+   CUSTOMER ADDRESS
+======================================== */
+
+.destination-address {
+    display: grid;
+    gap: 6px;
+
+    padding: 14px;
+
+    background: #f9fafb;
+    border-radius: 10px;
+}
+
+.destination-address small {
+    color: var(--delivery-muted);
+    font-size: 12px;
+}
+
+.destination-address strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   NAVIGATION BUTTONS
+======================================== */
+
+.destination-navigation,
+.delivery-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.destination-navigation > *,
+.delivery-card-actions > * {
+    flex: 1 1 140px;
+}
+
+.destination-primary,
+.destination-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 44px;
+
+    padding: 12px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    text-decoration: none;
+    text-align: center;
+
+    cursor: pointer;
+}
+
+.destination-primary {
+    background: var(--delivery-primary);
+    color: white;
+}
+
+.destination-primary:hover {
+    background: var(--delivery-dark);
+}
+
+.destination-secondary {
+    background: white;
+    color: var(--delivery-primary);
+
+    border-color: #fecaca;
+}
+
+.destination-secondary:hover {
+    background: var(--delivery-light);
+}
+
+.destinations-page button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   DELIVERY ORDER CARD
+======================================== */
+
+.delivery-modern-card {
+    display: grid;
+    gap: 14px;
+
+    min-width: 0;
+
+    padding: 18px;
+
+    background: white;
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 16px;
+}
+
+.delivery-modern-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.delivery-modern-header small {
+    font-size: 11px;
+    color: var(--delivery-muted);
+}
+
+.delivery-modern-header h3 {
+    margin: 5px 0 0;
+    font-size: 17px;
+}
+
+.delivery-modern-info {
+    display: grid;
+    gap: 6px;
+
+    color: var(--delivery-muted);
+    font-size: 13px;
+}
+
+.delivery-modern-info p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   DELIVERY ACCEPTANCE
+======================================== */
+
+.delivery-acceptance {
+    padding: 9px 12px;
+
+    background: #f3f4f6;
+    color: #6b7280;
+
+    border-radius: 8px;
+
+    font-size: 12px;
+}
+
+.delivery-acceptance.accepted {
+    background: #f0fdf4;
+    color: #166534;
+}
+
+
+/* ========================================
+   DELIVERY PAYMENT
+======================================== */
+
+.delivery-balance {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+
+    padding: 14px;
+
+    background: var(--delivery-light);
+    border-radius: 12px;
+}
+
+.delivery-balance > div {
+    display: grid;
+    gap: 6px;
+}
+
+.delivery-balance small {
+    color: var(--delivery-muted);
+    font-size: 11px;
+}
+
+.delivery-balance strong {
+    color: var(--delivery-primary);
+    font-size: 18px;
+}
+
+
+/* ========================================
+   COLLAPSIBLE ORDER DETAILS
+======================================== */
+
+.delivery-order-details {
+    padding: 12px;
+
+    border: 1px solid var(--delivery-border);
+    border-radius: 10px;
+}
+
+.delivery-order-details summary {
+    cursor: pointer;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.delivery-product-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 10px 0;
+
+    border-bottom: 1px solid #f3f4f6;
+
+    font-size: 13px;
+}
+
+.delivery-product-row:last-child {
+    border-bottom: none;
+}
+
+
+/* ========================================
+   DELIVERY STATUS CONTROLS
+======================================== */
+
+.delivery-status-controls {
+    display: grid;
+    gap: 12px;
+}
+
+.delivery-status-controls label {
+    display: grid;
+    gap: 7px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.delivery-waiting {
+    padding: 10px;
+
+    background: #fff7ed;
+    color: #9a3412;
+
+    border-radius: 8px;
+}
+
+
+/* ========================================
+   DELIVERY TOOLBAR
+======================================== */
+
+.deliveries-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.deliveries-toolbar input {
+    flex: 1;
+}
+
+.deliveries-filters {
+    display: flex;
+    gap: 5px;
+
+    padding: 4px;
+
+    background: #f3f4f6;
+    border-radius: 10px;
+}
+
+.deliveries-filters button {
+    padding: 9px 14px;
+
+    background: transparent;
+    color: var(--delivery-muted);
+
+    border: none;
+    border-radius: 8px;
+
+    font-size: 12px;
+}
+
+.deliveries-filters button.active {
+    background: white;
+    color: var(--delivery-primary);
+
+    box-shadow: 0 1px 5px #0001;
+}
+
+
+/* ========================================
+   DELIVERY CARD GRID
+======================================== */
+
+.deliveries-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(290px, 1fr));
+
+    align-items: start;
+    gap: 16px;
+}
+
+
+/* ========================================
+   EMPTY DESTINATION STATES
+======================================== */
+
+.destination-placeholder,
+.destination-missing-map,
+.destination-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 35px 20px;
+
+    background: white;
+
+    border: 1px dashed var(--delivery-border);
+    border-radius: 16px;
+
+    text-align: center;
+}
+
+.destination-placeholder {
+    min-height: 400px;
+}
+
+.destination-placeholder-icon {
+    display: grid;
+    place-items: center;
+
+    width: 80px;
+    height: 80px;
+
+    background: var(--delivery-light);
+    border-radius: 24px;
+
+    font-size: 36px;
+}
+
+.destination-placeholder h3,
+.destination-missing-map h3 {
+    margin: 0;
+}
+
+.destination-placeholder p,
+.destination-missing-map p,
+.destination-empty small {
+    max-width: 380px;
+
+    margin: 0;
+
+    color: var(--delivery-muted);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE
+======================================== */
+
+@media (max-width: 1000px) {
+
+    .destinations-layout {
+        grid-template-columns:
+            minmax(240px, 290px)
+            minmax(0, 1fr);
+
+        gap: 12px;
+    }
+
+    .destinations-sidebar {
+        padding: 12px;
+    }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 700px) {
+
+    .destinations-page {
+        gap: 14px;
+    }
+
+    .destinations-heading h2 {
+        font-size: 21px;
+    }
+
+    .destinations-heading p {
+        font-size: 12px;
+    }
+
+    .destinations-icon {
+        width: 46px;
+        height: 46px;
+
+        font-size: 23px;
+        border-radius: 12px;
+    }
+
+    .destinations-stats {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 8px;
+    }
+
+    .destinations-stats article {
+        padding: 12px;
+    }
+
+    .destinations-stats strong {
+        font-size: 24px;
+    }
+
+    .destinations-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .destinations-sidebar {
+        position: static;
+    }
+
+    .destination-list {
+        max-height: 340px;
+    }
+
+    .destination-map-card,
+    .delivery-modern-card {
+        padding: 14px;
+    }
+
+    .destination-map .delivery-map {
+        height: 38dvh;
+        min-height: 250px;
+    }
+
+    .destination-placeholder {
+        min-height: 230px;
+    }
+
+    .destination-map-heading h3 {
+        font-size: 18px;
+    }
+
+    .deliveries-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .deliveries-filters button {
+        flex: 1;
+    }
+
+    .deliveries-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .delivery-balance strong {
+        font-size: 16px;
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .destination-option {
+        transition: none;
+    }
+
+}
