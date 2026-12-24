@@ -54,7 +54,7 @@ export const auth = wrap(async (req, res, next) => {
 
     const user = await User.findById(payload.sub);
 
-    if (!user) {
+    if (!user || (user.role === "rider" && user.riderDisabled)) {
 
         return res.status(401).json({
 

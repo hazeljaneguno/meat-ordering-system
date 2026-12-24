@@ -19,6 +19,9 @@ const Order = model("Order", {
         required: true
     },
 
+    assignedRider: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    assignedAt: Date,
+    acceptedAt: Date,
     name: String,
 
     phone: String,

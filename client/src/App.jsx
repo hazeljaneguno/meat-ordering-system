@@ -53,6 +53,9 @@ import Notifications from "./customer/Notifications";
    ADMIN PAGES
 ======================================== */
 
+import Riders from "./admin/Riders";
+import Deliveries from "./rider/Deliveries";
+import "./styles/riders.css";
 import Dashboard from "./admin/Dashboard";
 import Products from "./admin/Products";
 import Schedules from "./admin/Schedules";
@@ -73,6 +76,7 @@ export default function App() {
     const [register, R] = useState(false);
 
     const admin = user?.role === "admin";
+    const rider = user?.role === "rider";
 
 
     /* ====================================
@@ -80,7 +84,7 @@ export default function App() {
     ==================================== */
 
     const [tab, T] = useState(
-        session?.role === "admin"
+        session?.role === "rider" ? "Deliveries" : session?.role === "admin"
             ? "Dashboard"
             : "Shop"
     );
@@ -175,6 +179,7 @@ export default function App() {
         isCurrent = () => true
     ) => {
 
+        if (rider) { const data = await api("/rider/orders"); if(isCurrent()) { O(data); P([]); S([]); N([]); } return; }
         const productPath = admin
             ? "/admin/products"
             : "/products";
@@ -235,7 +240,7 @@ export default function App() {
 
         N(notificationData || []);
 
-    }, [user, admin]);
+    }, [user, admin, rider]);
 
 
     /* ====================================
@@ -323,12 +328,12 @@ export default function App() {
     useEffect(() => {
 
         T(
-            admin
+            rider ? "Deliveries" : admin
                 ? "Dashboard"
                 : "Shop"
         );
 
-    }, [user, admin]);
+    }, [user, admin, rider]);
 
     /* =========================================
    HANDLE EXPIRED LOGIN SESSION
@@ -629,7 +634,7 @@ if (pathname === "/terms") {
 
                 {/* CUSTOMER PAGES */}
 
-                {!admin && (
+                {!admin && !rider && (
 
                     <>
 
@@ -649,6 +654,7 @@ if (pathname === "/terms") {
                     <>
 
                         <Dashboard {...pageProps} />
+                        {tab === "Riders" && <Riders />}
 
                         <Products {...pageProps} />
 
@@ -661,7 +667,8 @@ if (pathname === "/terms") {
 
                 {/* AUTHENTICATED PAGES */}
 
-                {user && (
+                {rider && <Deliveries key={user.id} {...pageProps} />}
+                {user && !rider && (
 
                     <>
 

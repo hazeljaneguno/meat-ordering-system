@@ -1,4 +1,5 @@
-import Tracking, { activeStatus } from "../delivery/Tracking";
+import {RiderAssignment} from "../admin/Riders";
+import Tracking, { activeStatus, canAddPin, valid } from "../delivery/Tracking";
 import React, { useState, useEffect } from "react";
 
 import { api } from "../services/api";
@@ -710,7 +711,8 @@ useEffect(() => {
                             </div>
 
 
-                            {(activeStatus(order.status) || (admin && order.deliveryLocation?.latitude != null)) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{admin?"Delivery map / GPS":"Track delivery"}</button>}
+                            {admin && !["Arrived","Delivered","Cancelled"].includes(order.status) && <details><summary>Assign delivery rider</summary><RiderAssignment order={order} refresh={refresh}/></details>}
+                            {(activeStatus(order.status) || canAddPin(order,admin) || (admin && valid(order.deliveryLocation))) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{canAddPin(order,admin)?"Add delivery location":admin?"Delivery map / GPS":"Track delivery"}</button>}
                             <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
                                 <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
                             </button>

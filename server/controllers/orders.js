@@ -375,23 +375,43 @@ function confirmDelivery(order, body, adminId) {
    REGISTER ORDER ROUTES
 ========================================= */
 
+const deliveryStaff = (req,res,next) => ["admin","rider"].includes(req.user.role) ? next() : res.status(403).json({error:"Delivery staff only"});
+
 export default function register(app) {
     app.get('/api/orders/:id/tracking', auth, wrap(async (req,res) => {
         const query = {_id:req.params.id};
-        if (req.user.role !== 'admin') query.user = req.user.id;
+        if (req.user.role === 'rider') query.assignedRider = req.user.id;
+        else if (req.user.role !== 'admin') query.user = req.user.id;
         const order = await Order.findOne(query).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
         if (!order) fail('Order not found',404);
         if (!order.trackingActive || !activeStatuses.includes(order.status)) order.riderLocation = undefined;
         res.set('Cache-Control','no-store').json(order);
     }));
-    app.patch('/api/admin/orders/:id/tracking', auth, admin, wrap(async (req,res) => {
+    // Add a missing pin to an existing order, without changing its address or payment.
+    app.patch('/api/orders/:id/location', auth, wrap(async (req,res) => {
+        if (!mongoose.isValidObjectId(req.params.id)) fail('Invalid order ID',400);
+        const location = point(req.body?.deliveryLocation);
+        if (!location) fail('Select a delivery location',400);
+        const query = {_id:req.params.id};
+        const isAdmin = req.user.role === 'admin';
+        if (!isAdmin) query.user = req.user.id;
+        const existing = await Order.findOne(query).select('status deliveryLocation');
+        if (!existing) fail('Order not found',404);
+        const allowed = isAdmin ? ['Pending','Confirmed','Preparing',...activeStatuses] : ['Pending','Confirmed','Preparing'];
+        if (!allowed.includes(existing.status)) fail('Contact the shop to add a location at this delivery stage',409);
+        const updated = await Order.findOneAndUpdate({...query,status:{$in:allowed},$or:[{'deliveryLocation.latitude':null},{'deliveryLocation.longitude':null}]},{$set:{deliveryLocation:location}},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
+        if (!updated) fail('A location is already saved or the order status changed',409);
+        if (!updated.trackingActive || !activeStatuses.includes(updated.status)) updated.riderLocation = undefined;
+        res.set('Cache-Control','no-store').json(updated);
+    }));
+    app.patch('/api/admin/orders/:id/tracking', auth, deliveryStaff, wrap(async (req,res) => {
         const body = req.body || {};
         const changes = {};
         if (body.active === false) { changes.trackingActive = false; changes.riderLocation = null; }
         else if (body.location != null) { changes.riderLocation = {...point(body.location),updatedAt:new Date()}; changes.trackingActive = true; }
         if (body.minutes != null) changes.estimatedArrivalAt = eta(body.minutes);
         if (!Object.keys(changes).length) fail('No tracking update',400);
-        const order = await Order.findOneAndUpdate({_id:req.params.id,status:{$in:activeStatuses}},{$set:changes},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
+        const order = await Order.findOneAndUpdate({_id:req.params.id,status:{$in:activeStatuses},...(req.user.role === "rider" ? {assignedRider:req.user.id,acceptedAt:{$ne:null}} : {})},{$set:changes},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
         if (!order) fail('Order is not out for delivery',409);
         res.json(order);
     }));
@@ -962,7 +982,7 @@ res.status(201).json(order);
 
         auth,
 
-        admin,
+        deliveryStaff,
 
         wrap(async (req, res) => {
 
@@ -1017,6 +1037,8 @@ res.status(201).json(order);
                     }
 
 
+                    if (req.user.role === "rider" && (String(order.assignedRider) !== req.user.id || !order.acceptedAt || !["Out for delivery","On the way to your house","Arrived","Delivered"].includes(status))) fail("Assigned and accepted deliveries only",403);
+
                     /* CHECK NEXT DELIVERY STATUS */
 
                     const currentIndex = stages.indexOf(
@@ -1051,6 +1073,7 @@ res.status(201).json(order);
 
                     if (status === "Delivered") {
 
+                        if (req.user.role === "rider" && body.paymentConfirmation === "credit" && !order.creditApproved) fail("Admin must approve credit",403);
                         notificationMessage = confirmDelivery(
 
                             order,

@@ -13,6 +13,7 @@ const User = model("User", {
        ACCOUNT INFORMATION
     ===================================== */
 
+    riderDisabled: { type: Boolean, default: false },
     name: {
         type: String,
         required: true,
@@ -63,7 +64,7 @@ const User = model("User", {
 
     role: {
         type: String,
-        enum: ["admin", "customer"],
+        enum: ["admin", "customer", "rider"],
         default: "customer"
     },
 

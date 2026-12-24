@@ -17,7 +17,7 @@ const adminNavigation = [
     "Products",
     "Removed",
     "Orders",
-    "Schedules"
+    "Schedules", "Riders"
 ];
 
 const customerNavigation = [
@@ -55,7 +55,8 @@ export default function Header({
        NAVIGATION
     ======================================== */
 
-    const navigation = admin
+    const rider = user?.role === "rider";
+    const navigation = rider ? ["Deliveries", "Map"] : admin
         ? adminNavigation
         : customerNavigation;
 
@@ -194,7 +195,7 @@ export default function Header({
                     type="button"
                     className="shop-brand"
                     onClick={() =>
-                        T(admin ? "Dashboard" : "Shop")
+                        T(rider ? "Deliveries" : admin ? "Dashboard" : "Shop")
                     }
                 >
 
@@ -244,7 +245,7 @@ export default function Header({
                                 <small>
                                     {admin
                                         ? "Administrator"
-                                        : "Customer"}
+                                        : rider ? "Delivery rider" : "Customer"}
                                 </small>
 
                             </div>

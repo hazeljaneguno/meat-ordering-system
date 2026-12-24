@@ -349,6 +349,7 @@ app.post(
 
         /* CREATE SESSION */
 
+        if (user.role === "rider" && user.riderDisabled) fail("Invalid email or password",401);
         const session = createSession(user);
 
         console.log(
