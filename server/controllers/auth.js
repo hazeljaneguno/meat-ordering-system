@@ -246,58 +246,122 @@ export default function register(app) {
     );
 
 
-    /* =====================================
-       NORMAL EMAIL AND PASSWORD LOGIN
-    ===================================== */
 
-    app.post(
+/* =====================================
+   NORMAL EMAIL AND PASSWORD LOGIN
+===================================== */
 
-        "/api/login",
+app.post(
 
-        limit,
+    "/api/login",
 
-        wrap(async (req, res) => {
+    limit,
 
-            const {
-                email,
-                password
-            } = req.body || {};
+    wrap(async (req, res) => {
 
-            if (
-                typeof email !== "string" ||
-                typeof password !== "string" ||
-                !password ||
-                Buffer.byteLength(password) > 72
-            ) {
+        const {
+            email,
+            password
+        } = req.body || {};
 
-                fail("Invalid email or password", 401);
 
-            }
+        /* VALIDATE CREDENTIALS */
 
-            const user = await User.findOne({
+        if (
+            typeof email !== "string" ||
+            !emailPattern.test(email.trim()) ||
+            typeof password !== "string" ||
+            !password ||
+            Buffer.byteLength(password) > 72
+        ) {
 
-                email: email.trim().toLowerCase()
+            console.warn(
+                "[LOGIN] Invalid credentials format"
+            );
 
-            }).select("+password");
+            fail("Invalid email or password", 401);
 
-            if (
-                !user ||
-                !user.password ||
-                !await bcrypt.compare(
-                    password,
-                    user.password
-                )
-            ) {
+        }
 
-                fail("Invalid email or password", 401);
 
-            }
+        /* NORMALIZE EMAIL */
 
-            res.json(createSession(user));
+        const cleanEmail = email
+            .trim()
+            .toLowerCase();
 
-        })
 
-    );
+        /* FIND ACCOUNT */
+
+        const user = await User.findOne({
+
+            email: cleanEmail
+
+        }).select("+password");
+
+
+        /* CHECK ACCOUNT */
+
+        if (!user) {
+
+            console.warn(
+                "[LOGIN] Account not found"
+            );
+
+            fail("Invalid email or password", 401);
+
+        }
+
+
+        /* CHECK STORED PASSWORD */
+
+        if (
+            typeof user.password !== "string" ||
+            !user.password
+        ) {
+
+            console.warn(
+                "[LOGIN] Account has no stored password"
+            );
+
+            fail("Invalid email or password", 401);
+
+        }
+
+
+        /* VERIFY PASSWORD */
+
+        const passwordMatches = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!passwordMatches) {
+
+            console.warn(
+                "[LOGIN] Password mismatch"
+            );
+
+            fail("Invalid email or password", 401);
+
+        }
+
+
+        /* CREATE SESSION */
+
+        const session = createSession(user);
+
+        console.log(
+            "[LOGIN] Successful:",
+            user.role
+        );
+
+        res.status(200).json(session);
+
+    })
+
+);
+
 
 
     /* =====================================
