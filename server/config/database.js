@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
@@ -21,17 +22,14 @@ async function initializeAdmin() {
         .toLowerCase();
 
 
-    /* VALIDATE ADMIN CREDENTIALS */
+    /* VALIDATE ADMIN EMAIL */
 
-    if (
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !ADMIN_PASSWORD ||
-        ADMIN_PASSWORD.length < 12 ||
-        Buffer.byteLength(ADMIN_PASSWORD) > 72
-    ) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
         throw new Error(
-            "Set valid ADMIN_EMAIL and ADMIN_PASSWORD in environment variables."
+            "Set a valid ADMIN_EMAIL in environment variables."
         );
+
     }
 
 
@@ -53,68 +51,52 @@ async function initializeAdmin() {
     }
 
 
-    /* CREATE ADMIN ACCOUNT */
+    /* PRESERVE EXISTING ADMIN ACCOUNT */
 
-    if (!existing) {
+    if (existing) {
 
-        await User.create({
-
-            email,
-
-            name: "Administrator",
-
-            role: "admin",
-
-            password: await bcrypt.hash(
-                ADMIN_PASSWORD,
-                12
-            )
-
-        });
-
-        console.log("Admin account created");
+        console.log("Admin account ready");
 
         return;
 
     }
 
 
-    /* SYNCHRONIZE ADMIN PASSWORD */
+    /* VALIDATE PASSWORD FOR NEW ADMIN */
 
-const passwordMatches =
-    typeof existing.password === "string" &&
-    existing.password.length > 0 &&
-    await bcrypt.compare(
+    if (
+        !ADMIN_PASSWORD ||
+        ADMIN_PASSWORD.length < 12 ||
+        Buffer.byteLength(ADMIN_PASSWORD) > 72
+    ) {
+
+        throw new Error(
+            "Set a valid ADMIN_PASSWORD with at least 12 characters and no more than 72 bytes."
+        );
+
+    }
+
+
+    /* CREATE ADMIN ACCOUNT */
+
+    const hashedPassword = await bcrypt.hash(
         ADMIN_PASSWORD,
-        existing.password
-    );
-if (!passwordMatches) {
-
-    await User.updateOne(
-
-        {
-            _id: existing._id,
-            role: "admin"
-        },
-
-        {
-            $set: {
-                password: await bcrypt.hash(
-                    ADMIN_PASSWORD,
-                    12
-                )
-            }
-        }
-
+        12
     );
 
-    console.log("Admin password updated");
+    await User.create({
 
-} else {
+        email,
 
-    console.log("Admin account ready");
+        name: "Administrator",
 
-}
+        role: "admin",
+
+        password: hashedPassword
+
+    });
+
+    console.log("Admin account created");
 
 }
 
@@ -160,6 +142,9 @@ export async function connectDatabase() {
 
     const { MONGODB_URI } = process.env;
 
+
+    /* VALIDATE DATABASE CONNECTION */
+
     if (!MONGODB_URI) {
 
         throw new Error(
@@ -167,6 +152,9 @@ export async function connectDatabase() {
         );
 
     }
+
+
+    /* CONNECT TO MONGODB */
 
     await mongoose.connect(MONGODB_URI);
 
