@@ -2,6 +2,7 @@ import {
     RiderAssignment,
     canAssignRider
 } from "../admin/Riders";
+import DeliveryProof, { ProofEditor, emptyProof, proofReady } from "../delivery/DeliveryProof";
 import Tracking, { activeStatus, canAddPin, valid } from "../delivery/Tracking";
 import React, { useState, useEffect } from "react";
 
@@ -50,6 +51,8 @@ const [search, setSearch] = useState("");
 const [delivery, setDelivery] = useState(null);
 
 const [choice, setChoice] = useState("");
+const [proof,setProof] = useState(emptyProof);
+const [photoBusy,setPhotoBusy] = useState(false);
 
 /* MOBILE PAYMENT MENU */
 
@@ -210,8 +213,9 @@ if (nextStatus === "Out for delivery") {
 
 }
         if (nextStatus === "Delivered" && !confirmation) {
-            setDelivery(order._id); setChoice(""); return;
+            setDelivery(order._id); setChoice(""); setProof(emptyProof()); return;
         }
+        if (nextStatus === "Delivered" && !proofReady(proof)) return;
         const confirmed = window.confirm(
             `Update ${order.name}'s order to "${nextStatus}"?`
         );
@@ -238,7 +242,7 @@ if (nextStatus === "Out for delivery") {
                     "PATCH",
 
                     {
-                        status: nextStatus, ...(estimatedDeliveryMinutes ? {estimatedDeliveryMinutes} : {}), ...(confirmation ? { paymentConfirmation: confirmation } : {})
+                        status: nextStatus, ...(estimatedDeliveryMinutes ? {estimatedDeliveryMinutes} : {}), ...(confirmation ? { paymentConfirmation: confirmation, deliveryProof: proof } : {})
                     }
 
                 );
@@ -804,6 +808,8 @@ if (nextStatus === "Out for delivery") {
 
 )}
 
+                            {!admin && <div className="proof-panel"><small>{order.status === "Delivered" ? "Delivered by" : "Your delivery rider"}</small><strong>{order.assignedRider?.name || "Rider information unavailable"}</strong></div>}
+                            {order.status === "Delivered" && <DeliveryProof order={order}/>}
                             {(activeStatus(order.status) || canAddPin(order,admin) || (admin && valid(order.deliveryLocation))) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{canAddPin(order,admin)?"Add delivery location":admin?"Delivery map / GPS":"Track delivery"}</button>}
                             <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
                                 <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
@@ -1086,9 +1092,10 @@ if (nextStatus === "Out for delivery") {
                             </div>}
                             {admin && nextStatus === "Delivered" && delivery === order._id && <section className="order-payment-panel">
                                 <h4>Confirm delivery and payment</h4>
+                                <ProofEditor key={order._id} value={proof} onChange={setProof} disabled={updating!==null} onBusy={setPhotoBusy}/>
                                 <p>Choose the actual payment received before completing delivery.</p>
                                 {[["paid","Fully paid"],["cod","Unpaid balance — due today"],["credit","Unpaid balance — pay after one week"]].filter(([v])=>v==="paid" || order.paymentStatus!=="Paid").map(([v,label])=><label className="order-payment-choice" key={v}><input type="radio" name={`payment-${order._id}`} checked={choice===v} onChange={()=>setChoice(v)} disabled={updating!==null}/>{label}</label>)}
-                                <div className="order-payment-actions"><button type="button" disabled={updating!==null} onClick={()=>setDelivery(null)}>Cancel</button><button type="button" disabled={!choice || updating!==null} onClick={()=>updateStatus(order,choice)}>Confirm delivery</button></div>
+                                <div className="order-payment-actions"><button type="button" disabled={updating!==null} onClick={()=>setDelivery(null)}>Cancel</button><button type="button" disabled={!choice || updating!==null || photoBusy || !proofReady(proof)} onClick={()=>updateStatus(order,choice)}>Confirm delivery</button></div>
                             </section>}
 
 

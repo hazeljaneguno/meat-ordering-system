@@ -239,6 +239,7 @@ function safeTracking(order) {
 
     }
 
+    if (data.deliveryProof) delete data.deliveryProof.photo;
     return data;
 
 }
@@ -607,6 +608,17 @@ export default function register(app) {
     /* =====================================
        GET LIVE DELIVERY TRACKING
     ===================================== */
+
+    app.get("/api/orders/:id/proof", auth, wrap(async (req, res) => {
+        requireId(req.params.id);
+        const query = { _id: req.params.id, status: "Delivered" };
+        if (req.user.role === "rider") query.assignedRider = req.user.id;
+        else if (req.user.role !== "admin") query.user = req.user.id;
+        const order = await Order.findOne(query).select("+deliveryProof.photo").lean();
+        if (!order?.deliveryProof?.photo) fail("Delivery proof not available", 404);
+        res.set("Cache-Control", "private, no-store");
+        res.json({ photo: order.deliveryProof.photo, receivedBy: order.deliveryProof.receivedBy, note: order.deliveryProof.note, uploadedAt: order.deliveryProof.uploadedAt });
+    }));
 
     app.get(
 
@@ -1634,6 +1646,7 @@ export default function register(app) {
 
             })
 
+                .populate("assignedRider", "name photo")
                 .sort("-createdAt")
 
                 .lean();
@@ -1827,6 +1840,15 @@ export default function register(app) {
                     ================================= */
 
                     if (status === "Delivered") {
+                        const proof = body.deliveryProof;
+                        if (!proof || typeof proof.photo !== "string" || proof.photo.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(proof.photo)) {
+                            fail("A JPEG proof of delivery photo is required", 400);
+                        }
+                        const bytes = Buffer.from(proof.photo.split(",")[1], "base64");
+                        if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length-2] !== 255 || bytes[bytes.length-1] !== 217) fail("Invalid JPEG photo", 400);
+                        if (typeof proof.receivedBy !== "string" || !proof.receivedBy.trim() || proof.receivedBy.length > 120 || typeof proof.note !== "string" || proof.note.length > 500) fail("Enter valid receiver and delivery note", 400);
+                        order.deliveryProof = { photo: proof.photo, receivedBy: proof.receivedBy.trim(), note: proof.note.trim(), uploadedBy: req.user.id, uploadedAt: new Date() };
+
 
 
                         /* PROTECT CREDIT APPROVAL */

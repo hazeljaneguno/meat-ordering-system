@@ -111,6 +111,8 @@ console.log("Allowed origins:", allowedOrigins);
    REQUEST BODY CONFIGURATION
 ======================================== */
 
+app.patch("/api/admin/orders/:id/status", express.json({ limit: "1mb" }));
+
 app.use(express.json({
 
     limit: "100kb"

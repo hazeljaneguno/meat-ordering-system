@@ -136,6 +136,13 @@ const Order = model("Order", {
         default: null
     },
 
+    deliveryProof: {
+        photo: { type: String, select: false },
+        receivedBy: { type: String, maxlength: 120 },
+        note: { type: String, maxlength: 500 },
+        uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        uploadedAt: Date
+    },
     deliveredAt: {
         type: Date,
         default: null

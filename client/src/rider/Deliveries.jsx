@@ -17,6 +17,7 @@ import Tracking, {
     activeStatus
 } from "../delivery/Tracking";
 
+import DeliveryProof, { ProofEditor, emptyProof, proofReady } from "../delivery/DeliveryProof";
 import Map from "../delivery/Map";
 
 import "../styles/deliveries.css";
@@ -396,7 +397,7 @@ export default function Deliveries({
     async function updateStatus(
         order,
         minutes,
-        payment
+        payment, proof
     ) {
 
         const index = stages.indexOf(
@@ -439,6 +440,7 @@ export default function Deliveries({
 
         if (next === "Delivered") {
 
+            if (!proofReady(proof)) { setError("Take a delivery photo and enter the receiver name."); return; }
             if (!payment) {
 
                 setError(
@@ -493,7 +495,7 @@ export default function Deliveries({
                     ...(next === "Delivered"
 
                         ? {
-                            paymentConfirmation: payment
+                            paymentConfirmation: payment, deliveryProof: proof
                         }
 
                         : {})
@@ -1297,6 +1299,8 @@ function DeliveryCard({
     const [payment, setPayment] =
         useState("");
 
+    const [proof, setProof] = useState(emptyProof);
+    const [photoBusy, setPhotoBusy] = useState(false);
     const closed = isClosed(order);
 
     const index = stages.indexOf(
@@ -1375,6 +1379,7 @@ function DeliveryCard({
             </div>
 
 
+            {closed && <DeliveryProof order={order}/>}
             {/* ACCEPTANCE STATUS */}
 
             <div className={`delivery-acceptance ${
@@ -1680,6 +1685,7 @@ function DeliveryCard({
                     )}
 
 
+                    {next === "Delivered" && <ProofEditor value={proof} onChange={setProof} disabled={busy} onBusy={setPhotoBusy}/>}
                     {/* NEXT DELIVERY ACTION */}
 
                     <button
@@ -1694,7 +1700,7 @@ function DeliveryCard({
 
                             (
                                 next === "Delivered" &&
-                                !payment
+                                (!payment || !proofReady(proof) || photoBusy)
                             )
 
                         }
@@ -1704,7 +1710,7 @@ function DeliveryCard({
                             updateStatus(
                                 order,
                                 minutes,
-                                payment
+                                payment, proof
                             )
 
                         }
