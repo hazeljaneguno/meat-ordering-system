@@ -1,3 +1,4 @@
+import LocationPicker from "../delivery/LocationPicker";
 import React, { useState, useEffect, useRef } from "react";
 import { api } from "../services/api";
 import { money } from "../utils/constants";
@@ -21,7 +22,8 @@ function formatTime(value) {
 const empty = { phone: "", address: "", schedule: "" };
 const normalize = d => ({
     phone: d?.phone || "", address: d?.address || "",
-    schedule: String(d?.schedule?._id || d?.schedule || "")
+    schedule: String(d?.schedule?._id || d?.schedule || ""),
+    deliveryLocation: Number.isFinite(d?.deliveryLocation?.latitude) && Number.isFinite(d?.deliveryLocation?.longitude) ? d.deliveryLocation : null
 });
 const validPhone = p => /^(09\d{9}|\+639\d{9})$/.test(p);
 const cleanPhone = p => p.replace(/[\s-]/g, "");
@@ -90,7 +92,7 @@ function CustomerCheckout({ user, T, entries, C, refresh, schedules }) {
         lock.current = true; setBusy(true); setError("");
         try {
             const profile = await api("/profile/delivery", "PATCH", {
-                phone, address, schedule: draftArea._id
+                phone, address, schedule: draftArea._id, deliveryLocation: draft.deliveryLocation || null
             });
             const delivery = normalize(profile.delivery);
             setSaved(delivery); setDraft(delivery); setEditing(false);
@@ -112,7 +114,7 @@ function CustomerCheckout({ user, T, entries, C, refresh, schedules }) {
         lock.current = true; setBusy(true); setError("");
         try {
             await api("/orders", "POST", {
-                phone: saved.phone, address: saved.address, schedule: savedArea._id,
+                phone: saved.phone, address: saved.address, schedule: savedArea._id, deliveryLocation: saved.deliveryLocation || null,
                 items: entries.map(({p, quantity}) => ({product: p._id, quantity: Number(quantity)}))
             });
             C({});
@@ -150,6 +152,7 @@ function CustomerCheckout({ user, T, entries, C, refresh, schedules }) {
             <label htmlFor="delivery-address">Complete house address</label>
             <textarea id="delivery-address" rows={4} maxLength={1000} autoComplete="street-address"
                 value={draft.address} disabled={busy} onChange={e => setDraft(d => ({...d,address:e.target.value}))}/>
+            <LocationPicker value={draft.deliveryLocation} disabled={busy} onChange={deliveryLocation=>setDraft(d=>({...d,deliveryLocation}))}/>
             <div className="saved-delivery-actions">
                 {saved && <button type="button" disabled={busy} onClick={() => {setDraft(saved);setEditing(false);setError("");}}>Cancel</button>}
                 <button type="button" disabled={busy || !draftArea} onClick={saveDelivery}>{busy ? "Saving..." : "Save delivery details"}</button>
@@ -158,7 +161,7 @@ function CustomerCheckout({ user, T, entries, C, refresh, schedules }) {
             <div className="saved-delivery-heading"><strong>Delivery address</strong>
                 <button type="button" disabled={busy} onClick={edit}>Edit</button></div>
             <strong>{user.name || "Customer"}</strong>
-            <span>{saved.phone}</span><span>{saved.address}</span>
+            <span>{saved.deliveryLocation ? "Map pin saved" : "No map pin — edit to add one"}</span><span>{saved.phone}</span><span>{saved.address}</span>
             <strong>{savedArea?.name || "Delivery area unavailable"}</strong>
             {savedArea ? <small className="saved-delivery-ok">✓ Saved delivery address</small> :
                 <p role="alert">Please edit your address and select an available area before ordering.</p>}

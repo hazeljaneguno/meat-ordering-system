@@ -1,3 +1,4 @@
+import Tracking, { activeStatus } from "../delivery/Tracking";
 import React, { useState, useEffect } from "react";
 
 import { api } from "../services/api";
@@ -32,6 +33,7 @@ export default function Orders({
 ======================================== */
 
 const [updating, setUpdating] = useState(null);
+const [trackingOrder,setTrackingOrder] = useState(null);
 
 const [expanded, setExpanded] = useState({});
 
@@ -175,6 +177,13 @@ useEffect(() => {
         );
 
         if (!confirmed) return;
+        let estimatedDeliveryMinutes;
+        if(nextStatus === "Out for delivery") {
+            const value=window.prompt("Estimated delivery minutes (1–360)","15");
+            if(value===null)return;
+            estimatedDeliveryMinutes=Number(value);
+            if(!Number.isInteger(estimatedDeliveryMinutes)||estimatedDeliveryMinutes<1||estimatedDeliveryMinutes>360){window.alert("Enter 1–360 minutes");return;}
+        }
 
         setUpdating(order._id);
 
@@ -189,7 +198,7 @@ useEffect(() => {
                     "PATCH",
 
                     {
-                        status: nextStatus, ...(confirmation ? { paymentConfirmation: confirmation } : {})
+                        status: nextStatus, ...(estimatedDeliveryMinutes ? {estimatedDeliveryMinutes} : {}), ...(confirmation ? { paymentConfirmation: confirmation } : {})
                     }
 
                 );
@@ -251,6 +260,7 @@ useEffect(() => {
     return (
 
         <section className="orders-page">
+{trackingOrder && <Tracking key={trackingOrder._id} order={trackingOrder} admin={admin} onClose={()=>{setTrackingOrder(null);refresh();}}/>}
 
             <div className="orders-heading">
 
@@ -700,6 +710,7 @@ useEffect(() => {
                             </div>
 
 
+                            {(activeStatus(order.status) || (admin && order.deliveryLocation?.latitude != null)) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{admin?"Delivery map / GPS":"Track delivery"}</button>}
                             <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
                                 <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
                             </button>

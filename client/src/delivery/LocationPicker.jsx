@@ -1,0 +1,4 @@
+import React,{useState} from 'react';
+import Map from './Map';
+import '../styles/tracking.css';
+export default function LocationPicker({value,onChange,disabled}){const [error,setError]=useState('');return <section className="location-picker"><h4>Delivery location</h4><p>Tap the map to place your house pin. Drag the map to move around.</p><Map location={value} onSelect={disabled?undefined:onChange}/><button type="button" disabled={disabled} onClick={()=>{setError('');if(!navigator.geolocation)return setError('GPS unavailable');navigator.geolocation.getCurrentPosition(p=>onChange({latitude:p.coords.latitude,longitude:p.coords.longitude}),e=>setError(e.message),{enableHighAccuracy:true,timeout:15000})}}>Use my current location</button>{value&&<small>Pin selected: {value.latitude.toFixed(5)}, {value.longitude.toFixed(5)}</small>}{error&&<p role="alert">{error}</p>}</section>}
