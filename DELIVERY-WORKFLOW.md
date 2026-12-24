@@ -1,0 +1,5 @@
+# Rider-led delivery and visual refresh
+
+Admin confirms and prepares orders and assigns riders. Once assigned, the rider accepts and controls all delivery status changes from Out for delivery through Delivered. Admin can still personally deliver unassigned orders. For assigned orders, admin can monitor tracking but cannot publish GPS or advance delivery statuses. Reassignment rules remain unchanged; a missing rider can be assigned at Arrived and accept the order. Start delivery opens the tracking screen and requests GPS automatically; keep the screen open and grant permission. Closing it stops sharing. Proof of delivery, payment and email verification remain in place.
+
+Visual refresh: shared modern.css, rider destination navigation label, responsive destination panels and admin handoff message. No new dependencies or environment variables. Preserve your original .env files and .git directory. Test frontend build, live GPS, proof, payment, OTP and role permissions before deployment. Backend syntax and frontend transpilation checked; full build unavailable because npm packages are not cached.

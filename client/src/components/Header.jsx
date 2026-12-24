@@ -313,7 +313,7 @@ export default function Header({
                             }
                         >
 
-                            <span>{page}</span>
+                            <span>{rider && page === "Map" ? "My Destinations" : page}</span>
 
 
                             {/* CART COUNT */}

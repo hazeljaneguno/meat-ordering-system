@@ -1,0 +1,25 @@
+/* Shared visual refresh: warm neutrals, deep red, clear hierarchy. */
+:root{--shop-accent:#b91c1c;--shop-ink:#292524;--shop-line:#e9e3df;--shop-shadow:0 8px 28px #422b2010}
+body{background:#faf8f6;color:var(--shop-ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.site-header{box-shadow:0 3px 18px #422b2010}
+.shop-navigation .navigation-button{border-radius:10px;font-weight:650}
+.app-main{max-width:1440px}
+.shop-hero{border-radius:24px;overflow:hidden;box-shadow:var(--shop-shadow)}
+.order-card,.dashboard-panel,.dashboard-stat-card,.shop-product-card,.shop-delivery-card,.rider-card,.delivery-modern-card,.destination-map-card,.destinations-sidebar,.tracking-panel,.tracking-details details{border:1px solid var(--shop-line);border-radius:18px;box-shadow:var(--shop-shadow)}
+.order-card,.delivery-modern-card{min-width:0}
+.orders-heading h2,.dashboard-heading h2,.destinations-heading h2{letter-spacing:-.035em;font-weight:780}
+.destinations-heading{padding:22px 24px;background:linear-gradient(120deg,#7f1d1d,#b91c1c);color:white;border-radius:20px;box-shadow:var(--shop-shadow)}
+.destinations-heading p{color:#fee2e2}.destinations-icon{background:#ffffff20}
+.destinations-stats article{border-radius:16px;box-shadow:var(--shop-shadow);border-color:var(--shop-line)}
+.destination-option{border-radius:14px;transition:background .18s,border-color .18s,box-shadow .18s}
+.destination-option.selected{box-shadow:inset 3px 0 #b91c1c,0 3px 12px #b91c1c0d}
+.destination-main{padding:0;max-width:none;width:100%}
+.destination-primary,.destination-secondary,.track-order-button,.update-status-button{border-radius:12px;min-height:44px;font-weight:650}
+.rider-handoff{display:grid;gap:5px;padding:14px 16px;border:1px solid #e7ded8;background:#faf7f4;border-radius:12px;width:100%;grid-column:1/-1}
+.rider-handoff strong{font-size:14px;color:#7f1d1d}.rider-handoff span{font-size:12px;color:#57534e;overflow-wrap:anywhere}
+.tracking-screen{background:#faf8f6}.tracking-header{background:#7f1d1d}.tracking-map-wrap .delivery-map{border-radius:18px;box-shadow:var(--shop-shadow)}
+.tracking-summary .tracking-eta{font-size:clamp(26px,3vw,38px);font-weight:800;letter-spacing:-.04em}
+.tracking-map-label{max-width:calc(100% - 80px);font-size:12px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b91c1c;outline-offset:3px}
+@media(max-width:700px){.destinations-heading{padding:16px;border-radius:16px}.destination-main{padding:0}.order-card,.delivery-modern-card,.destination-map-card,.destinations-sidebar{border-radius:14px}.destinations-stats article{padding:12px}.rider-handoff{padding:12px}.tracking-main{padding:12px}}
+@media(prefers-reduced-motion:reduce){.destination-option{transition:none}}

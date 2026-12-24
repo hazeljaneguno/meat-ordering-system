@@ -175,43 +175,10 @@ useEffect(() => {
         }
 
         const nextStatus = stages[currentIndex + 1];
-        /* ========================================
-   REQUIRE DELIVERY RIDER
-======================================== */
-
-if (nextStatus === "Out for delivery") {
-
-    if (!order.assignedRider) {
-
-        window.alert(
-            "Please assign a delivery rider first."
-        );
-
-        return;
-
-    }
-
-    if (order.assignedRider?.riderDisabled) {
-
-        window.alert(
-            "The assigned rider is disabled. Please select another rider."
-        );
-
-        return;
-
-    }
-
-    if (!order.acceptedAt) {
-
-        window.alert(
-            "Please wait for the delivery rider to accept this order."
-        );
-
-        return;
-
-    }
-
-}
+        if (order.assignedRider && !["Confirmed", "Preparing"].includes(nextStatus)) {
+            window.alert("The assigned rider manages delivery progress.");
+            return;
+        }
         if (nextStatus === "Delivered" && !confirmation) {
             setDelivery(order._id); setChoice(""); setProof(emptyProof()); return;
         }
@@ -689,6 +656,8 @@ if (nextStatus === "Out for delivery") {
                             ? stages[currentIndex + 1]
                             : null;
 
+                    const riderManaged = Boolean(order.assignedRider) && !["Confirmed", "Preparing"].includes(nextStatus);
+
                     const isExpanded =
                         expanded[order._id];
 
@@ -1090,7 +1059,7 @@ if (nextStatus === "Out for delivery") {
                                 </div>}
                             </section>
                             </div>}
-                            {admin && nextStatus === "Delivered" && delivery === order._id && <section className="order-payment-panel">
+                            {admin && !riderManaged && nextStatus === "Delivered" && delivery === order._id && <section className="order-payment-panel">
                                 <h4>Confirm delivery and payment</h4>
                                 <ProofEditor key={order._id} value={proof} onChange={setProof} disabled={updating!==null} onBusy={setPhotoBusy}/>
                                 <p>Choose the actual payment received before completing delivery.</p>
@@ -1104,8 +1073,14 @@ if (nextStatus === "Out for delivery") {
 <div className="order-button-grid">
 
     {/* UPDATE DELIVERY STATUS */}
+    {admin && nextStatus && riderManaged && (
+        <div className="rider-handoff" role="status">
+            <strong>{order.acceptedAt ? "Delivery managed by rider" : "Waiting for rider acceptance"}</strong>
+            <span>{order.assignedRider?.name || "Assigned rider"} · {order.status === "Preparing" ? "Rider will start delivery when ready" : order.status}</span>
+        </div>
+    )}
 
-    {admin && nextStatus && delivery !== order._id && (
+    {admin && nextStatus && !riderManaged && delivery !== order._id && (
 
         <button
             type="button"
@@ -1140,7 +1115,7 @@ if (nextStatus === "Out for delivery") {
 
 </div>
 
-{admin && nextStatus && delivery !== order._id && (
+{admin && nextStatus && !riderManaged && delivery !== order._id && (
 
     <small className="order-action-note">
         This update may notify the customer.

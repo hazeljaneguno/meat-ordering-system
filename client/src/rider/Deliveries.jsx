@@ -84,6 +84,8 @@ export default function Deliveries({
     const [destination, setDestination] =
         useState("");
 
+    const [autoGPS, setAutoGPS] = useState(false);
+
     const [trackingId, setTrackingId] =
         useState(null);
 
@@ -348,7 +350,7 @@ export default function Deliveries({
 
     function selectDestination(order) {
 
-        if (busy) return;
+        if (busy || trackingId) return;
 
         setDestination(order._id);
 
@@ -385,6 +387,7 @@ export default function Deliveries({
 
         }
 
+        setAutoGPS(false);
         setTrackingId(order._id);
 
     }
@@ -509,6 +512,12 @@ export default function Deliveries({
         );
 
 
+        if (saved && next === "Out for delivery") {
+            setDestination(order._id);
+            setAutoGPS(true);
+            setTrackingId(order._id);
+        }
+
         /* CLEAR COMPLETED DESTINATION */
 
         if (
@@ -530,6 +539,7 @@ export default function Deliveries({
 
     async function closeTracking() {
 
+        setAutoGPS(false);
         setTrackingId(null);
 
         try {
@@ -711,6 +721,7 @@ export default function Deliveries({
 
                             className="destination-search"
 
+                            aria-label="Search destinations"
                             placeholder="Search customer or location..."
 
                             value={search}
@@ -775,6 +786,7 @@ export default function Deliveries({
                                     type="button"
 
                                     disabled={busy}
+                                    aria-pressed={destination === order._id}
 
                                     className={`destination-option ${
                                         destination === order._id
@@ -1259,6 +1271,7 @@ export default function Deliveries({
                     admin={false}
 
                     riderMode={true}
+                    autoStart={autoGPS}
 
                     onClose={closeTracking}
 

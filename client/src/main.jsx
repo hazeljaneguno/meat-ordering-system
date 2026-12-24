@@ -6,4 +6,5 @@ import './styles/navigation.css';
 import './styles/products.css';
 import './styles/forms.css';
 import './styles/responsive.css';
+import "./styles/modern.css";
 createRoot(document.getElementById('root')).render(<App/>);

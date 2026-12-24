@@ -967,6 +967,10 @@ export default function register(app) {
             };
 
 
+            if (req.user.role === "admin") {
+                query.assignedRider = null;
+            }
+
             /* RIDER MUST BE ASSIGNED AND ACCEPTED */
 
             if (req.user.role === "rider") {
@@ -1803,6 +1807,11 @@ export default function register(app) {
 
                     }
 
+
+                    // Assigned deliveries are controlled by the rider after preparation.
+                    if (req.user.role === "admin" && order.assignedRider && riderStatuses.includes(status)) {
+                        fail("The assigned rider must update delivery progress", 403);
+                    }
 
                     /* CHECK NEXT DELIVERY STATUS */
 

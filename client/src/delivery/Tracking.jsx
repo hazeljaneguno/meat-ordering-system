@@ -110,6 +110,7 @@ export default function Tracking({
     order,
     admin,
     riderMode = false,
+    autoStart = false,
     onClose
 
 }) {
@@ -173,7 +174,7 @@ export default function Tracking({
         import.meta.env.VITE_ROUTING_URL;
 
     const canManageTracking =
-        admin || riderMode;
+        riderMode || (admin && !order.assignedRider);
 
 
     /* =====================================
@@ -664,6 +665,14 @@ export default function Tracking({
     /* =====================================
        STOP GPS SHARING
     ===================================== */
+
+    const autoStarted = useRef(false);
+    useEffect(() => {
+        if (autoStart && riderMode && active && !autoStarted.current) {
+            autoStarted.current = true;
+            start();
+        }
+    }, [autoStart, riderMode, active]);
 
     async function stop() {
 
