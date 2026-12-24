@@ -687,6 +687,23 @@ useEffect(() => {
                             </div>
 
 
+                            {/* ORDER TOTAL */}
+
+                            <div className="order-total">
+
+                                <span>Total payment</span>
+
+                                <strong>
+                                    {money(order.total)}
+                                </strong>
+
+                            </div>
+
+
+                            <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
+                                <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
+                            </button>
+                            {isExpanded && <div className="order-expanded-details" id={`details-${order._id}`}>
                             {/* DELIVERY INFORMATION */}
 
                             <div className="order-delivery">
@@ -895,31 +912,9 @@ useEffect(() => {
 </div>
 
 
-                            {/* SHOW ORDER DETAILS */}
-
-                            <button
-                                type="button"
-                                className="order-details-toggle"
-                                aria-expanded={!!isExpanded}
-                                onClick={() =>
-                                    toggleDetails(order._id)
-                                }
-                            >
-
-                                {isExpanded
-                                    ? "Hide order details"
-                                    : "View order details"}
-
-                                <span>
-                                    {isExpanded ? "−" : "+"}
-                                </span>
-
-                            </button>
-
-
                             {/* ORDERED PRODUCTS */}
 
-                            {isExpanded && (
+                            {true && (
 
                                 <div className="order-items">
 
@@ -970,19 +965,6 @@ useEffect(() => {
                             )}
 
 
-                            {/* ORDER TOTAL */}
-
-                            <div className="order-total">
-
-                                <span>Total payment</span>
-
-                                <strong>
-                                    {money(order.total)}
-                                </strong>
-
-                            </div>
-
-
                             <section className="order-payment-panel">
                                 <h4>Payment information</h4>
                                 <div className="order-payment-row"><span>Status</span><strong>{overdue(order) ? "Overdue" : order.paymentStatus || "Unverified"}</strong></div>
@@ -996,6 +978,7 @@ useEffect(() => {
                                     {unpaid(order) && order.paymentDueDate && <button type="button" disabled={updating!==null} onClick={()=>paymentAction(order,{},true)}>Send reminder</button>}
                                 </div>}
                             </section>
+                            </div>}
                             {admin && nextStatus === "Delivered" && delivery === order._id && <section className="order-payment-panel">
                                 <h4>Confirm delivery and payment</h4>
                                 <p>Choose the actual payment received before completing delivery.</p>
@@ -1007,26 +990,6 @@ useEffect(() => {
 {/* ORDER ACTION BUTTONS */}
 
 <div className="order-button-grid">
-
-    {/* VIEW ORDER DETAILS */}
-
-    <button
-        type="button"
-        className="order-details-toggle"
-        aria-expanded={!!isExpanded}
-        onClick={() => toggleDetails(order._id)}
-    >
-        <span>
-            {isExpanded
-                ? "Hide details"
-                : "View details"}
-        </span>
-
-        <span>
-            {isExpanded ? "−" : "+"}
-        </span>
-    </button>
-
 
     {/* UPDATE DELIVERY STATUS */}
 

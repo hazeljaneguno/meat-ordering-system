@@ -777,3 +777,9 @@
     }
 
 }
+/* Compact order accordion */
+.orders-page .order-card { gap: 12px; }
+.order-expanded-details { display: grid; gap: 16px; min-width: 0; }
+.order-card .order-details-toggle { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 9px; background: #f9fafb; }
+.order-card .order-details-toggle:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+.order-card .order-button-grid { grid-template-columns: minmax(0, 1fr); }
