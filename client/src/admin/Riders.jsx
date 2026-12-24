@@ -10,9 +10,9 @@ import { api } from "../services/api";
 import "../styles/riders.css";
 
 
-/* =========================================
+/* ========================================
    DEFAULT RIDER FORM
-========================================= */
+======================================== */
 
 const initialForm = {
     name: "",
@@ -24,9 +24,9 @@ const emailPattern =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 
-/* =========================================
+/* ========================================
    NORMALIZE RIDER ID
-========================================= */
+======================================== */
 
 function getRiderId(rider) {
 
@@ -41,9 +41,42 @@ function getRiderId(rider) {
 }
 
 
-/* =========================================
+/* ========================================
+   RIDER ASSIGNMENT PERMISSION
+======================================== */
+
+export function canAssignRider(order) {
+
+    const assignedId =
+        getRiderId(order.assignedRider);
+
+    const openStatuses = [
+
+        "Pending",
+        "Confirmed",
+        "Preparing",
+        "Out for delivery",
+        "On the way to your house"
+
+    ];
+
+    return (
+
+        openStatuses.includes(order.status) ||
+
+        (
+            order.status === "Arrived" &&
+            !assignedId
+        )
+
+    );
+
+}
+
+
+/* ========================================
    ADMIN RIDER MANAGEMENT
-========================================= */
+======================================== */
 
 export default function Riders() {
 
@@ -153,7 +186,9 @@ export default function Riders() {
 
         if (!name || name.length > 120) {
 
-            setError("Enter a valid full name.");
+            setError(
+                "Enter a valid full name."
+            );
 
             return;
 
@@ -163,11 +198,16 @@ export default function Riders() {
         /* VALIDATE EMAIL */
 
         if (
+
             email.length > 254 ||
+
             !emailPattern.test(email)
+
         ) {
 
-            setError("Enter a valid email address.");
+            setError(
+                "Enter a valid email address."
+            );
 
             return;
 
@@ -186,7 +226,9 @@ export default function Riders() {
         ) {
 
             setError(
+
                 "Password must contain at least 12 characters and no more than 72 bytes."
+
             );
 
             return;
@@ -224,16 +266,33 @@ export default function Riders() {
             setShowPassword(false);
 
             setSuccess(
+
                 "Delivery rider account created successfully."
+
             );
 
-            await load();
+            try {
+
+                await load();
+
+            } catch {
+
+                setError(
+
+                    "Account created, but the rider list could not be refreshed."
+
+                );
+
+            }
 
         } catch (error) {
 
             setError(
+
                 error.message ||
+
                 "Unable to create rider account."
+
             );
 
         } finally {
@@ -292,6 +351,29 @@ export default function Riders() {
 
             );
 
+
+            /* UPDATE LOCAL RIDER STATUS */
+
+            setRows(previous =>
+
+                previous.map(item =>
+
+                    item._id === rider._id
+
+                        ? {
+
+                            ...item,
+
+                            riderDisabled: disabled
+
+                        }
+
+                        : item
+
+                )
+
+            );
+
             setSuccess(
 
                 disabled
@@ -302,13 +384,28 @@ export default function Riders() {
 
             );
 
-            await load();
+            try {
+
+                await load();
+
+            } catch {
+
+                setError(
+
+                    "Account updated, but the rider list could not be refreshed."
+
+                );
+
+            }
 
         } catch (error) {
 
             setError(
+
                 error.message ||
+
                 "Unable to update rider account."
+
             );
 
         } finally {
@@ -439,11 +536,8 @@ export default function Riders() {
             {error && (
 
                 <p
-
                     className="rider-error"
-
                     role="alert"
-
                 >
 
                     {error}
@@ -458,11 +552,8 @@ export default function Riders() {
             {success && (
 
                 <p
-
                     className="rider-success"
-
                     role="status"
-
                 >
 
                     {success}
@@ -475,7 +566,9 @@ export default function Riders() {
             <div className="rider-management-grid">
 
 
-                {/* CREATE RIDER FORM */}
+                {/* =================================
+                   CREATE RIDER ACCOUNT FORM
+                ================================= */}
 
                 <form
 
@@ -656,34 +749,34 @@ export default function Riders() {
                     </div>
 
 
-                    {/* SUBMIT BUTTON */}
-<button
-    type="button"
-    className="rider-primary-button"
-    disabled={
-        busy ||
-        loading ||
-        locked ||
-        id === assignedId
-    }
-    onClick={saveAssignment}
->
-    {busy
-        ? "Saving..."
-        : locked
-            ? "Assignment finalized"
-            : id === assignedId && assignedId
-                ? "Rider already assigned"
-                : assignedId
-                    ? "Change rider"
-                    : "Assign rider"
-    }
-</button>
+                    {/* CREATE ACCOUNT BUTTON */}
+
+                    <button
+
+                        type="submit"
+
+                        className="rider-primary-button"
+
+                        disabled={busy}
+
+                    >
+
+                        {busy
+
+                            ? "Please wait..."
+
+                            : "Create rider account"
+
+                        }
+
+                    </button>
 
                 </form>
 
 
-                {/* RIDER ACCOUNT LIST */}
+                {/* =================================
+                   REGISTERED RIDER LIST
+                ================================= */}
 
                 <section className="rider-list">
 
@@ -706,7 +799,9 @@ export default function Riders() {
 
                             onChange={event =>
 
-                                setSearch(event.target.value)
+                                setSearch(
+                                    event.target.value
+                                )
 
                             }
 
@@ -720,7 +815,9 @@ export default function Riders() {
 
                             onChange={event =>
 
-                                setFilter(event.target.value)
+                                setFilter(
+                                    event.target.value
+                                )
 
                             }
 
@@ -773,6 +870,8 @@ export default function Riders() {
 
                             >
 
+                                {/* RIDER AVATAR */}
+
                                 <div className="rider-avatar">
 
                                     {String(rider.name || "R")
@@ -782,11 +881,21 @@ export default function Riders() {
                                 </div>
 
 
+                                {/* RIDER INFORMATION */}
+
                                 <div className="rider-account-info">
 
-                                    <strong>{rider.name}</strong>
+                                    <strong>
 
-                                    <small>{rider.email}</small>
+                                        {rider.name}
+
+                                    </strong>
+
+                                    <small>
+
+                                        {rider.email}
+
+                                    </small>
 
                                     <span
 
@@ -810,6 +919,8 @@ export default function Riders() {
 
                                 </div>
 
+
+                                {/* ACCOUNT STATUS BUTTON */}
 
                                 <button
 
@@ -862,9 +973,9 @@ export default function Riders() {
 }
 
 
-/* =========================================
+/* ========================================
    ASSIGN DELIVERY RIDER TO ORDER
-========================================= */
+======================================== */
 
 export function RiderAssignment({
 
@@ -874,8 +985,18 @@ export function RiderAssignment({
 
 }) {
 
+
+    /* =====================================
+       CURRENT ASSIGNMENT
+    ===================================== */
+
     const assignedId =
         getRiderId(order.assignedRider);
+
+
+    /* =====================================
+       ASSIGNMENT STATES
+    ===================================== */
 
     const [rows, setRows] = useState([]);
 
@@ -889,10 +1010,24 @@ export function RiderAssignment({
 
     const [loading, setLoading] = useState(true);
 
+    const [loadFailed, setLoadFailed] =
+        useState(false);
+
     const submitting = useRef(false);
 
 
-    /* LOAD RIDERS */
+    /* =====================================
+       ASSIGNMENT PROTECTION
+    ===================================== */
+
+    const locked = !canAssignRider(order);
+
+    const arrived = order.status === "Arrived";
+
+
+    /* =====================================
+       LOAD AVAILABLE RIDERS
+    ===================================== */
 
     useEffect(() => {
 
@@ -907,10 +1042,14 @@ export function RiderAssignment({
                     setRows(
 
                         Array.isArray(result)
+
                             ? result
+
                             : []
 
                     );
+
+                    setLoadFailed(false);
 
                 }
 
@@ -921,6 +1060,8 @@ export function RiderAssignment({
                 if (!cancelled) {
 
                     setError(error.message);
+
+                    setLoadFailed(true);
 
                 }
 
@@ -945,34 +1086,20 @@ export function RiderAssignment({
     }, []);
 
 
-    /* SYNCHRONIZE CURRENT ASSIGNMENT */
+    /* =====================================
+       SYNCHRONIZE CURRENT ASSIGNMENT
+    ===================================== */
 
     useEffect(() => {
 
         setId(assignedId);
 
-    }, [assignedId]);
+    }, [assignedId, order._id]);
 
 
-/* =====================================
-   RIDER ASSIGNMENT PROTECTION
-===================================== */
-
-const locked = [
-
-    "Delivered",
-    "Cancelled",
-    "Canceled"
-
-].includes(order.status) ||
-
-(
-    order.status === "Arrived" &&
-    Boolean(assignedId)
-);
-
-
-    /* FIND ASSIGNED RIDER */
+    /* =====================================
+       FIND CURRENT RIDER
+    ===================================== */
 
     const assignedRider = rows.find(
 
@@ -980,8 +1107,60 @@ const locked = [
 
     );
 
+    const selectedRider = rows.find(
 
-    /* SAVE RIDER ASSIGNMENT */
+        rider => getRiderId(rider) === id
+
+    );
+
+    const activeRiders = rows.filter(
+
+        rider => !rider.riderDisabled
+
+    );
+
+
+    /* =====================================
+       VALIDATE SELECTED RIDER
+    ===================================== */
+
+    const invalidSelection =
+
+        Boolean(id) &&
+
+        (
+
+            !selectedRider ||
+
+            selectedRider.riderDisabled
+
+        );
+
+
+    /* =====================================
+       SAVE BUTTON STATE
+    ===================================== */
+
+    const cannotSave =
+
+        busy ||
+
+        loading ||
+
+        loadFailed ||
+
+        locked ||
+
+        id === assignedId ||
+
+        invalidSelection ||
+
+        (arrived && !id);
+
+
+    /* =====================================
+       SAVE RIDER ASSIGNMENT
+    ===================================== */
 
     async function saveAssignment() {
 
@@ -989,25 +1168,29 @@ const locked = [
 
             submitting.current ||
 
-            locked ||
-
-            id === assignedId
+            cannotSave
 
         ) return;
 
-        const selected = rows.find(
 
-            rider => getRiderId(rider) === id
+        /* CONFIRM ASSIGNMENT CHANGE */
 
-        );
+        if (assignedId && id !== assignedId) {
 
-        if (id && (!selected || selected.riderDisabled)) {
+            const confirmed = window.confirm(
 
-            setError("Select an active delivery rider.");
+                id
 
-            return;
+                    ? "Change the assigned delivery rider? Previous GPS tracking and rider acceptance will be reset."
+
+                    : "Remove the assigned delivery rider?"
+
+            );
+
+            if (!confirmed) return;
 
         }
+
 
         submitting.current = true;
 
@@ -1026,7 +1209,9 @@ const locked = [
                 "PATCH",
 
                 {
+
                     riderId: id || null
+
                 }
 
             );
@@ -1035,19 +1220,41 @@ const locked = [
 
                 id
 
-                    ? "Delivery rider assigned."
+                    ? assignedId
+
+                        ? "Delivery rider changed successfully."
+
+                        : "Delivery rider assigned successfully."
 
                     : "Delivery rider unassigned."
 
             );
 
-            await refresh?.();
+
+            /* REFRESH ADMIN ORDERS */
+
+            try {
+
+                await refresh?.();
+
+            } catch {
+
+                setError(
+
+                    "Assignment saved, but the order list could not be refreshed."
+
+                );
+
+            }
 
         } catch (error) {
 
             setError(
+
                 error.message ||
+
                 "Unable to save rider assignment."
+
             );
 
         } finally {
@@ -1061,7 +1268,42 @@ const locked = [
     }
 
 
-    /* ASSIGNMENT INTERFACE */
+    /* =====================================
+       ASSIGNMENT BUTTON LABEL
+    ===================================== */
+
+    const buttonLabel =
+
+        busy
+
+            ? "Saving..."
+
+            : locked
+
+                ? "Assignment finalized"
+
+                : loading
+
+                    ? "Loading riders..."
+
+                    : id === assignedId && assignedId
+
+                        ? "Rider already assigned"
+
+                        : assignedId && !id
+
+                            ? "Remove rider"
+
+                            : assignedId
+
+                                ? "Change rider"
+
+                                : "Assign rider";
+
+
+    /* =====================================
+       ASSIGNMENT INTERFACE
+    ===================================== */
 
     return (
 
@@ -1070,15 +1312,25 @@ const locked = [
             <h4>Delivery rider</h4>
 
 
-            {assignedId && (
+            {/* CURRENT ASSIGNED RIDER */}
+
+            {assignedId ? (
 
                 <div className="rider-assigned-info">
+
+                    <small>
+
+                        Current assigned rider
+
+                    </small>
 
                     <strong>
 
                         {assignedRider?.name ||
 
                             order.assignedRider?.name ||
+
+                            order.assignedRiderName ||
 
                             "Assigned rider"}
 
@@ -1096,128 +1348,224 @@ const locked = [
 
                     </small>
 
+                    {assignedRider?.riderDisabled && (
+
+                        <small className="rider-error">
+
+                            This rider account is disabled.
+
+                        </small>
+
+                    )}
+
+                </div>
+
+            ) : (
+
+                <div className="rider-assigned-info">
+
+                    <strong>Unassigned</strong>
+
+                    <small>
+
+                        No delivery rider assigned yet.
+
+                    </small>
+
                 </div>
 
             )}
 
 
-            <label>
+            {/* =================================
+               ASSIGNMENT LOCK MESSAGE
+            ================================= */}
 
-                Assign delivery rider
+            {locked ? (
 
-                <select
+                <small className="rider-lock-message">
 
-                    value={id}
+                    {assignedId
 
-                    disabled={
-                        loading || busy || locked
+                        ? "Delivery rider assignment finalized."
+
+                        : "This order is closed. No rider was assigned."
+
                     }
 
-                    onChange={event => {
+                </small>
 
-                        setId(event.target.value);
+            ) : (
 
-                        setSuccess("");
+                <>
 
-                        setError("");
 
-                    }}
+                    {/* LATE ASSIGNMENT NOTICE */}
 
-                >
+                    {arrived && !assignedId && (
 
-                    <option value="">
+                        <small>
 
-                        Unassigned
+                            You can assign a missing rider
+                            to this order. The assignment
+                            will be finalized after saving.
 
-                    </option>
-
-                    {assignedId && !assignedRider && (
-
-                        <option value={assignedId}>
-
-                            Current assigned rider
-
-                        </option>
+                        </small>
 
                     )}
 
-                    {rows.map(rider => (
 
-                        <option
+                    {/* RIDER SELECTION */}
 
-                            key={rider._id}
+                    <label>
 
-                            value={getRiderId(rider)}
+                        {assignedId
 
-                            disabled={rider.riderDisabled}
+                            ? "Change delivery rider"
 
-                        >
+                            : "Assign delivery rider"
 
-                            {rider.name}
+                        }
 
-                            {rider.riderDisabled
+                        <select
 
-                                ? " (Disabled)"
+                            value={id}
 
-                                : ""
+                            disabled={
+
+                                loading ||
+
+                                busy ||
+
+                                loadFailed
 
                             }
 
-                        </option>
+                            onChange={event => {
 
-                    ))}
+                                setId(
+                                    event.target.value
+                                );
 
-                </select>
+                                setSuccess("");
 
-            </label>
+                                setError("");
 
+                            }}
 
-            <button
+                        >
 
-                type="button"
+                            <option
 
-                className="rider-primary-button"
+                                value=""
 
-                disabled={
+                                disabled={arrived}
 
-                    busy ||
+                            >
 
-                    loading ||
+                                {loading
 
-                    locked ||
+                                    ? "Loading riders..."
 
-                    id === assignedId
+                                    : arrived
 
-                }
+                                        ? "Select delivery rider"
 
-                onClick={saveAssignment}
+                                        : "Unassigned"
 
-            >
+                                }
 
-                {busy
-
-                    ? "Saving..."
-
-                    : "Save assignment"
-
-                }
-
-            </button>
+                            </option>
 
 
-{locked && (
+                            {/* CURRENT RIDER FALLBACK */}
 
-    <small className="rider-lock-message">
+                            {assignedId && !assignedRider && (
 
-        {assignedId
-            ? "Delivery rider assignment finalized."
-            : "This order is closed. No rider was assigned."
-        }
+                                <option value={assignedId}>
 
-    </small>
+                                    {order.assignedRider?.name ||
 
-)}
+                                        "Current assigned rider"}
 
+                                </option>
+
+                            )}
+
+
+                            {/* AVAILABLE RIDERS */}
+
+                            {rows.map(rider => (
+
+                                <option
+
+                                    key={rider._id}
+
+                                    value={getRiderId(rider)}
+
+                                    disabled={rider.riderDisabled}
+
+                                >
+
+                                    {rider.name}
+
+                                    {rider.riderDisabled
+
+                                        ? " (Disabled)"
+
+                                        : ""
+
+                                    }
+
+                                </option>
+
+                            ))}
+
+                        </select>
+
+                    </label>
+
+
+                    {/* NO ACTIVE RIDERS */}
+
+                    {!loading &&
+                        !loadFailed &&
+                        activeRiders.length === 0 && (
+
+                        <small className="rider-error">
+
+                            No active delivery riders available.
+                            Create or enable a rider first.
+
+                        </small>
+
+                    )}
+
+
+                    {/* SAVE ASSIGNMENT BUTTON */}
+
+                    <button
+
+                        type="button"
+
+                        className="rider-primary-button"
+
+                        disabled={cannotSave}
+
+                        onClick={saveAssignment}
+
+                    >
+
+                        {buttonLabel}
+
+                    </button>
+
+                </>
+
+            )}
+
+
+            {/* ERROR MESSAGE */}
 
             {error && (
 
@@ -1235,6 +1583,8 @@ const locked = [
 
             )}
 
+
+            {/* SUCCESS MESSAGE */}
 
             {success && (
 

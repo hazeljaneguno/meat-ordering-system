@@ -1,4 +1,7 @@
-import {RiderAssignment} from "../admin/Riders";
+import {
+    RiderAssignment,
+    canAssignRider
+} from "../admin/Riders";
 import Tracking, { activeStatus, canAddPin, valid } from "../delivery/Tracking";
 import React, { useState, useEffect } from "react";
 
@@ -169,7 +172,43 @@ useEffect(() => {
         }
 
         const nextStatus = stages[currentIndex + 1];
+        /* ========================================
+   REQUIRE DELIVERY RIDER
+======================================== */
 
+if (nextStatus === "Out for delivery") {
+
+    if (!order.assignedRider) {
+
+        window.alert(
+            "Please assign a delivery rider first."
+        );
+
+        return;
+
+    }
+
+    if (order.assignedRider?.riderDisabled) {
+
+        window.alert(
+            "The assigned rider is disabled. Please select another rider."
+        );
+
+        return;
+
+    }
+
+    if (!order.acceptedAt) {
+
+        window.alert(
+            "Please wait for the delivery rider to accept this order."
+        );
+
+        return;
+
+    }
+
+}
         if (nextStatus === "Delivered" && !confirmation) {
             setDelivery(order._id); setChoice(""); return;
         }
@@ -711,7 +750,10 @@ useEffect(() => {
                             </div>
 
 
-                            {/* DELIVERY RIDER ASSIGNMENT */}
+  
+{/* ========================================
+    DELIVERY RIDER ASSIGNMENT
+======================================== */}
 
 {admin && (
 
@@ -720,50 +762,48 @@ useEffect(() => {
         <summary>
 
             {order.assignedRider
+
                 ? `Delivery rider: ${
                     order.assignedRider?.name ||
                     order.assignedRiderName ||
                     "Assigned"
                 }`
-                : "Assign delivery rider — Unassigned"
+
+                : canAssignRider(order)
+
+                    ? "Assign delivery rider — Unassigned"
+
+                    : "Delivery rider — Unassigned"
+
             }
 
-            {order.acceptedAt ? " · Accepted" : ""}
+            {order.acceptedAt
+
+                ? " · Accepted"
+
+                : ""
+
+            }
 
         </summary>
 
-        {[
-            "Delivered",
-            "Cancelled",
-            "Canceled"
-        ].includes(order.status) ||
 
-        (
-            order.status === "Arrived" &&
-            Boolean(order.assignedRider)
-        ) ? (
+        {/* RIDER ASSIGNMENT COMPONENT */}
 
-            <small>
+        <RiderAssignment
 
-                {order.assignedRider
-                    ? "Delivery rider assignment finalized."
-                    : "No rider was assigned to this order."
-                }
+            key={order._id}
 
-            </small>
+            order={order}
 
-        ) : (
+            refresh={refresh}
 
-            <RiderAssignment
-                order={order}
-                refresh={refresh}
-            />
-
-        )}
+        />
 
     </details>
 
 )}
+
                             {(activeStatus(order.status) || canAddPin(order,admin) || (admin && valid(order.deliveryLocation))) && <button type="button" className="track-order-button" onClick={()=>setTrackingOrder(order)}>{canAddPin(order,admin)?"Add delivery location":admin?"Delivery map / GPS":"Track delivery"}</button>}
                             <button type="button" className="order-details-toggle" aria-expanded={!!isExpanded} aria-controls={`details-${order._id}`} onClick={() => toggleDetails(order._id)}>
                                 <span>{isExpanded ? "Hide order details" : "View order details"}</span><span aria-hidden="true">{isExpanded ? "⌃" : "⌄"}</span>
