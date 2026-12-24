@@ -1,8 +1,10 @@
+
 import React, {
     useState,
     useEffect,
     useCallback,
-    useMemo
+    useMemo,
+    useRef
 } from "react";
 
 
@@ -21,9 +23,7 @@ import {
 } from "./services/push";
 
 import { blank } from "./utils/constants";
-import Footer from "./components/Footer";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
+
 
 /* ========================================
    SHARED COMPONENTS
@@ -31,6 +31,15 @@ import Terms from "./pages/Terms";
 
 import Header from "./components/Header";
 import Orders from "./components/Orders";
+import Footer from "./components/Footer";
+
+
+/* ========================================
+   LEGAL PAGES
+======================================== */
+
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 
 /* ========================================
@@ -53,12 +62,58 @@ import Notifications from "./customer/Notifications";
    ADMIN PAGES
 ======================================== */
 
-import Riders from "./admin/Riders";
-import Deliveries from "./rider/Deliveries";
-import "./styles/riders.css";
 import Dashboard from "./admin/Dashboard";
 import Products from "./admin/Products";
 import Schedules from "./admin/Schedules";
+import Riders from "./admin/Riders";
+
+
+/* ========================================
+   DELIVERY RIDER PAGES
+======================================== */
+
+import Deliveries from "./rider/Deliveries";
+
+import "./styles/riders.css";
+
+
+/* ========================================
+   DEFAULT ACCOUNT PAGE
+======================================== */
+
+function defaultTab(account) {
+
+    switch (account?.role) {
+
+        case "admin":
+            return "Dashboard";
+
+        case "rider":
+            return "Deliveries";
+
+        default:
+            return "Shop";
+
+    }
+
+}
+
+
+/* ========================================
+   DEFAULT SCHEDULE
+======================================== */
+
+const initialSchedule = {
+
+    name: "",
+
+    start: "08:00",
+
+    end: "09:00",
+
+    available: true
+
+};
 
 
 /* ========================================
@@ -67,32 +122,34 @@ import Schedules from "./admin/Schedules";
 
 export default function App() {
 
-    /* ====================================
+
+    /* =====================================
        AUTHENTICATION STATE
-    ==================================== */
+    ===================================== */
 
     const [user, U] = useState(session);
 
     const [register, R] = useState(false);
 
     const admin = user?.role === "admin";
+
     const rider = user?.role === "rider";
 
+    const customer = user?.role === "customer";
 
-    /* ====================================
+
+    /* =====================================
        NAVIGATION STATE
-    ==================================== */
+    ===================================== */
 
     const [tab, T] = useState(
-        session?.role === "rider" ? "Deliveries" : session?.role === "admin"
-            ? "Dashboard"
-            : "Shop"
+        () => defaultTab(session)
     );
 
 
-    /* ====================================
+    /* =====================================
        DATABASE STATE
-    ==================================== */
+    ===================================== */
 
     const [products, P] = useState([]);
 
@@ -103,53 +160,66 @@ export default function App() {
     const [notes, N] = useState([]);
 
 
-    /* ====================================
+    /* =====================================
        SHOPPING CART
-    ==================================== */
+    ===================================== */
 
     const [cart, C] = useState({});
 
 
-    /* ====================================
+    /* =====================================
        APPLICATION STATUS
-    ==================================== */
+    ===================================== */
 
     const [error, E] = useState("");
 
     const [loading, setLoading] = useState(true);
 
+    const accountVersion = useRef(0);
 
-    /* ====================================
+
+    /* =====================================
        ADMIN PRODUCT FORM
-    ==================================== */
+    ===================================== */
 
     const [edit, D] = useState({
         ...blank
     });
 
 
-    /* ====================================
+    /* =====================================
        ADMIN DELIVERY FORM
-    ==================================== */
+    ===================================== */
 
     const [sched, H] = useState({
-
-        name: "",
-
-        start: "08:00",
-
-        end: "09:00",
-
-        available: true
-
+        ...initialSchedule
     });
 
 
-    /* ====================================
-       API ERROR HANDLER
-    ==================================== */
+    /* =====================================
+       PUBLIC LEGAL PAGE
+    ===================================== */
 
-    const run = useCallback(async (action) => {
+    const pathname = window.location.pathname
+
+        .replace(/\/+$/, "") || "/";
+
+    const legalPage = [
+
+        "/privacy",
+
+        "/terms"
+
+    ].includes(pathname);
+
+
+    /* =====================================
+       API ERROR HANDLER
+    ===================================== */
+
+    const run = useCallback(async action => {
+
+        const version = accountVersion.current;
 
         E("");
 
@@ -159,10 +229,17 @@ export default function App() {
 
         } catch (error) {
 
-            E(
-                error.message ||
-                "Something went wrong. Please try again."
-            );
+            if (version === accountVersion.current) {
+
+                E(
+
+                    error.message ||
+
+                    "Something went wrong. Please try again."
+
+                );
+
+            }
 
             return undefined;
 
@@ -171,25 +248,74 @@ export default function App() {
     }, []);
 
 
-    /* ====================================
+    /* =====================================
        REFRESH APPLICATION DATA
-    ==================================== */
+    ===================================== */
 
     const refresh = useCallback(async (
+
         isCurrent = () => true
+
     ) => {
 
-        if (rider) { const data = await api("/rider/orders"); if(isCurrent()) { O(data); P([]); S([]); N([]); } return; }
+        const version = accountVersion.current;
+
+        const current = () =>
+
+            isCurrent() &&
+
+            version === accountVersion.current;
+
+
+        /* =================================
+           DELIVERY RIDER DATA
+        ================================= */
+
+        if (rider) {
+
+            const assignedOrders = await api(
+                "/rider/orders"
+            );
+
+            if (!current()) return;
+
+            O(
+
+                Array.isArray(assignedOrders)
+
+                    ? assignedOrders
+
+                    : []
+
+            );
+
+            P([]);
+
+            S([]);
+
+            N([]);
+
+            return;
+
+        }
+
+
+        /* =================================
+           ADMIN OR CUSTOMER DATA
+        ================================= */
+
         const productPath = admin
+
             ? "/admin/products"
+
             : "/products";
 
         const schedulePath = admin
+
             ? "/admin/schedules"
+
             : "/schedules";
 
-
-        // Load products and delivery schedules
 
         const requests = [
 
@@ -200,16 +326,20 @@ export default function App() {
         ];
 
 
-        // Load private account data
+        /* LOAD AUTHENTICATED ACCOUNT DATA */
 
-        if (user) {
+        if (user && (admin || customer)) {
 
             requests.push(
 
                 api(
+
                     admin
+
                         ? "/admin/orders"
+
                         : "/orders"
+
                 ),
 
                 api("/notifications")
@@ -220,34 +350,73 @@ export default function App() {
 
 
         const [
+
             productData,
+
             scheduleData,
+
             orderData,
+
             notificationData
+
         ] = await Promise.all(requests);
 
 
-        // Ignore outdated requests
+        /* IGNORE OUTDATED ACCOUNT REQUESTS */
 
-        if (!isCurrent()) return;
-
-
-        P(productData || []);
-
-        S(scheduleData || []);
-
-        O(orderData || []);
-
-        N(notificationData || []);
-
-    }, [user, admin, rider]);
+        if (!current()) return;
 
 
-    /* ====================================
+        P(
+
+            Array.isArray(productData)
+
+                ? productData
+
+                : []
+
+        );
+
+        S(
+
+            Array.isArray(scheduleData)
+
+                ? scheduleData
+
+                : []
+
+        );
+
+        O(
+
+            Array.isArray(orderData)
+
+                ? orderData
+
+                : []
+
+        );
+
+        N(
+
+            Array.isArray(notificationData)
+
+                ? notificationData
+
+                : []
+
+        );
+
+    }, [user, admin, rider, customer]);
+
+
+    /* =====================================
        AUTOMATIC DATA REFRESH
-    ==================================== */
+    ===================================== */
 
     useEffect(() => {
+
+        if (legalPage) return;
 
         let active = true;
 
@@ -261,7 +430,9 @@ export default function App() {
             refreshing = true;
 
             if (initial) {
+
                 setLoading(true);
+
             }
 
             try {
@@ -273,8 +444,11 @@ export default function App() {
                 if (active && initial) {
 
                     E(
+
                         error.message ||
+
                         "Unable to load application data."
+
                     );
 
                 }
@@ -284,7 +458,9 @@ export default function App() {
                 refreshing = false;
 
                 if (active) {
+
                     setLoading(false);
+
                 }
 
             }
@@ -292,23 +468,29 @@ export default function App() {
         }
 
 
-        // Load immediately
+        /* INITIAL DATA LOAD */
 
         load(true);
 
 
-        // Refresh every 10 seconds
+        /* REFRESH EVERY TEN SECONDS */
 
         const timer = setInterval(() => {
 
-            if (document.visibilityState === "visible") {
+            if (
+
+                document.visibilityState === "visible"
+
+            ) {
+
                 load();
+
             }
 
         }, 10000);
 
 
-        // Clean up when account changes
+        /* CLEANUP */
 
         return () => {
 
@@ -318,64 +500,23 @@ export default function App() {
 
         };
 
-    }, [refresh]);
+    }, [refresh, legalPage]);
 
 
-    /* ====================================
-       ACCOUNT NAVIGATION
-    ==================================== */
-
-    useEffect(() => {
-
-        T(
-            rider ? "Deliveries" : admin
-                ? "Dashboard"
-                : "Shop"
-        );
-
-    }, [user, admin, rider]);
-
-    /* =========================================
-   HANDLE EXPIRED LOGIN SESSION
-========================================= */
-
-useEffect(() => {
-
-    function handleExpiredSession() {
-
-        U(null);
-
-        E("Your session has expired. Please sign in again.");
-
-    }
-
-    window.addEventListener(
-        "meat-session-expired",
-        handleExpiredSession
-    );
-
-    return () => {
-
-        window.removeEventListener(
-            "meat-session-expired",
-            handleExpiredSession
-        );
-
-    };
-
-}, []);
-
-    /* ====================================
+    /* =====================================
        UPDATE USER SESSION
-    ==================================== */
+    ===================================== */
 
-    function updateUser(account) {
+    const updateUser = useCallback(account => {
+
+        accountVersion.current++;
 
         setSession(account);
 
         U(account);
 
-        // Clear previous account information
+
+        /* CLEAR PREVIOUS ACCOUNT DATA */
 
         O([]);
 
@@ -385,27 +526,104 @@ useEffect(() => {
 
         S([]);
 
-        if (!account || account.role === "admin") {
-            C({});
-        }
+        C({});
+
+
+        /* RESET ADMIN FORMS */
+
+        D({
+            ...blank
+        });
+
+        H({
+            ...initialSchedule
+        });
+
+
+        /* RESET AUTHENTICATION FORM */
+
+        R(false);
+
+
+        /* RESET APPLICATION STATUS */
 
         E("");
 
-    }
+        setLoading(true);
 
 
-    /* ====================================
+        /* OPEN CORRECT ACCOUNT DASHBOARD */
+
+        T(
+            defaultTab(account)
+        );
+
+    }, []);
+
+
+    /* =====================================
+       HANDLE EXPIRED SESSION
+    ===================================== */
+
+    useEffect(() => {
+
+        function handleExpiredSession() {
+
+            updateUser(null);
+
+            T("Login");
+
+            E(
+
+                "Your session has expired. Please sign in again."
+
+            );
+
+        }
+
+        window.addEventListener(
+
+            "meat-session-expired",
+
+            handleExpiredSession
+
+        );
+
+        return () => {
+
+            window.removeEventListener(
+
+                "meat-session-expired",
+
+                handleExpiredSession
+
+            );
+
+        };
+
+    }, [updateUser]);
+
+
+    /* =====================================
        SHOPPING CART ITEMS
-    ==================================== */
+    ===================================== */
 
     const entries = useMemo(() => {
+
+        if (admin || rider) {
+
+            return [];
+
+        }
 
         return Object.entries(cart)
 
             .map(([id, quantity]) => ({
 
                 p: products.find(
+
                     product => product._id === id
+
                 ),
 
                 quantity: Number(quantity)
@@ -424,12 +642,12 @@ useEffect(() => {
 
             );
 
-    }, [cart, products]);
+    }, [cart, products, admin, rider]);
 
 
-    /* ====================================
+    /* =====================================
        TOTAL ORDER AMOUNT
-    ==================================== */
+    ===================================== */
 
     const total = useMemo(() => {
 
@@ -438,7 +656,9 @@ useEffect(() => {
             (sum, item) =>
 
                 sum +
+
                 Number(item.p.price) *
+
                 item.quantity,
 
             0
@@ -448,9 +668,9 @@ useEffect(() => {
     }, [entries]);
 
 
-    /* ====================================
+    /* =====================================
        ENABLE PHONE NOTIFICATIONS
-    ==================================== */
+    ===================================== */
 
     function enable() {
 
@@ -463,13 +683,14 @@ useEffect(() => {
     }
 
 
-    /* ====================================
+    /* =====================================
        SHARED PAGE PROPERTIES
-    ==================================== */
+    ===================================== */
 
     const pageProps = {
 
-        // Authentication
+
+        /* AUTHENTICATION */
 
         user,
 
@@ -477,19 +698,23 @@ useEffect(() => {
 
         admin,
 
+        rider,
+
+        customer,
+
         register,
 
         R,
 
 
-        // Navigation
+        /* NAVIGATION */
 
         tab,
 
         T,
 
 
-        // Products
+        /* PRODUCTS */
 
         products,
 
@@ -500,7 +725,7 @@ useEffect(() => {
         D,
 
 
-        // Delivery schedules
+        /* DELIVERY SCHEDULES */
 
         schedules,
 
@@ -511,14 +736,14 @@ useEffect(() => {
         H,
 
 
-        // Orders
+        /* ORDERS */
 
         orders,
 
         O,
 
 
-        // Notifications
+        /* NOTIFICATIONS */
 
         notes,
 
@@ -527,7 +752,7 @@ useEffect(() => {
         enable,
 
 
-        // Shopping cart
+        /* SHOPPING CART */
 
         cart,
 
@@ -538,7 +763,7 @@ useEffect(() => {
         total,
 
 
-        // Application status
+        /* APPLICATION STATUS */
 
         error,
 
@@ -547,61 +772,81 @@ useEffect(() => {
         loading,
 
 
-        // API functions
+        /* API FUNCTIONS */
 
         run,
 
         refresh
 
     };
-/* ========================================
-   PUBLIC LEGAL PAGES
-======================================== */
 
-const pathname = window.location.pathname
-    .replace(/\/+$/, "") || "/";
 
-if (pathname === "/privacy") {
+    /* =====================================
+       PUBLIC LEGAL PAGES
+    ===================================== */
 
-    return <Privacy />;
+    if (pathname === "/privacy") {
 
-}
+        return <Privacy />;
 
-if (pathname === "/terms") {
+    }
 
-    return <Terms />;
+    if (pathname === "/terms") {
 
-}
-    /* ====================================
+        return <Terms />;
+
+    }
+
+
+    /* =====================================
        APPLICATION INTERFACE
-    ==================================== */
+    ===================================== */
 
     return (
 
         <>
 
+
+            {/* APPLICATION HEADER */}
+
             <Header {...pageProps} />
 
+
             <main className="app-main">
+
 
                 {/* STATUS MESSAGE */}
 
                 {error && (
 
                     <aside
+
                         className="app-message"
+
                         role="status"
+
                     >
 
-                        <span>{error}</span>
+                        <span>
+
+                            {error}
+
+                        </span>
 
                         <button
+
                             type="button"
+
                             className="message-close"
+
                             aria-label="Close message"
+
                             onClick={() => E("")}
+
                         >
+
                             ×
+
                         </button>
 
                     </aside>
@@ -609,30 +854,45 @@ if (pathname === "/terms") {
                 )}
 
 
-                {/* LOADING */}
+                {/* LOADING STATE */}
 
                 {loading && tab !== "Login" && (
 
                     <div
+
                         className="app-loading"
+
                         role="status"
+
                     >
 
                         <div className="loading-spinner" />
 
-                        <span>Loading...</span>
+                        <span>
+
+                            Loading...
+
+                        </span>
 
                     </div>
 
                 )}
 
 
-                {/* AUTHENTICATION */}
+                {/* =================================
+                   AUTHENTICATION PAGE
+                ================================= */}
 
-                <Login {...pageProps} />
+                {tab === "Login" && (
+
+                    <Login {...pageProps} />
+
+                )}
 
 
-                {/* CUSTOMER PAGES */}
+                {/* =================================
+                   CUSTOMER AND GUEST PAGES
+                ================================= */}
 
                 {!admin && !rider && (
 
@@ -647,27 +907,57 @@ if (pathname === "/terms") {
                 )}
 
 
-                {/* ADMIN PAGES */}
+                {/* =================================
+                   ADMIN DASHBOARD
+                ================================= */}
 
                 {admin && (
 
                     <>
 
                         <Dashboard {...pageProps} />
-                        {tab === "Riders" && <Riders />}
 
                         <Products {...pageProps} />
 
                         <Schedules {...pageProps} />
+
+
+                        {/* RIDER ACCOUNT MANAGEMENT */}
+
+                        {tab === "Riders" && (
+
+                            <Riders />
+
+                        )}
 
                     </>
 
                 )}
 
 
-                {/* AUTHENTICATED PAGES */}
+                {/* =================================
+                   DELIVERY RIDER DASHBOARD
+                ================================= */}
 
-                {rider && <Deliveries key={user.id} {...pageProps} />}
+                {rider &&
+
+                    ["Deliveries", "Map"].includes(tab) && (
+
+                    <Deliveries
+
+                        key={user.id}
+
+                        {...pageProps}
+
+                    />
+
+                )}
+
+
+                {/* =================================
+                   CUSTOMER AND ADMIN ORDERS
+                ================================= */}
+
                 {user && !rider && (
 
                     <>
@@ -681,8 +971,12 @@ if (pathname === "/terms") {
                 )}
 
             </main>
-            
+
+
+            {/* APPLICATION FOOTER */}
+
             <Footer />
+
         </>
 
     );
