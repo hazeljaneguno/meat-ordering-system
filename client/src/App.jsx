@@ -47,6 +47,7 @@ import Terms from "./pages/Terms";
 ======================================== */
 
 import Login from "./auth/Login";
+import VerifyEmail from "./auth/VerifyEmail";
 
 
 /* ========================================
@@ -813,6 +814,7 @@ export default function App() {
 
 
             <main className="app-main">
+                {customer && <VerifyEmail key={user.id} user={user} onVerified={account => { setSession(account); U(account); }} />}
 
 
                 {/* STATUS MESSAGE */}

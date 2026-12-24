@@ -463,7 +463,7 @@ router.patch(
 
         /* CHECK DELIVERY STATUS */
 
-        if (!openStatuses.includes(order.status)) {
+        if (!openStatuses.includes(order.status) && !(order.status === "Arrived" && !order.assignedRider && riderId !== null)) {
 
             fail(
 
@@ -541,9 +541,7 @@ router.patch(
                     assignedRider:
                         order.assignedRider || null,
 
-                    status: {
-                        $in: openStatuses
-                    }
+                    status: order.status
 
                 },
 
@@ -770,7 +768,7 @@ router.patch(
 
         /* CHECK DELIVERY STATUS */
 
-        if (!openStatuses.includes(order.status)) {
+        if (![...openStatuses, "Arrived"].includes(order.status)) {
 
             fail(
 
@@ -812,7 +810,7 @@ router.patch(
                     acceptedAt: null,
 
                     status: {
-                        $in: openStatuses
+                        $in: [...openStatuses, "Arrived"]
                     }
 
                 },

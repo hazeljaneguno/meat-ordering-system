@@ -133,7 +133,7 @@ export default function Login({
 
             if (register) {
 
-                await api("/register", "POST", {
+                const result = await api("/register", "POST", {
 
                     name: name.trim(),
 
@@ -149,7 +149,7 @@ export default function Login({
 
                 R(false);
 
-                E("Account created. Please sign in.");
+                E(result.verificationSent ? "Account created. Check your email for a code, then sign in to verify." : "Account created. Sign in to request an email verification code.");
 
                 return;
 

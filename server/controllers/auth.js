@@ -8,6 +8,7 @@ import { auth } from "../middleware/auth.js";
 import { wrap, fail } from "../middleware/errors.js";
 
 import User from "../models/User.js";
+import { sendVerification, verifyCode } from "../services/emailVerification.js";
 
 
 /* ========================================
@@ -54,7 +55,8 @@ function createSession(user) {
 
         photo: user.photo || "",
 
-        googleLinked: Boolean(user.googleId)
+        googleLinked: Boolean(user.googleId),
+        emailVerified: user.emailVerified === true
 
     };
 
@@ -155,6 +157,17 @@ export default function register(app) {
     });
 
 
+    app.post('/api/email/verification/send', auth, limit, wrap(async(req,res)=>{
+        if(req.user.role !== 'customer') fail('Customer account required',403);
+        await sendVerification(req.user);
+        res.json({ok:true});
+    }));
+    app.post('/api/email/verification/confirm', auth, limit, wrap(async(req,res)=>{
+        await verifyCode(req.user,req.body?.code);
+        const user=await User.findById(req.user.id);
+        res.json(createSession(user));
+    }));
+
     /* =====================================
        NORMAL CUSTOMER REGISTRATION
     ===================================== */
@@ -221,7 +234,7 @@ export default function register(app) {
 
             }
 
-            await User.create({
+            const created = await User.create({
 
                 name: name.trim(),
 
@@ -233,7 +246,10 @@ export default function register(app) {
 
             });
 
+            let verificationSent = false;
+            try { await sendVerification(created); verificationSent = true; } catch { /* Account remains usable; retry after sign-in. */ }
             res.status(201).json({
+                verificationSent,
 
                 ok: true,
 
@@ -436,7 +452,7 @@ app.post(
                 if (user.role !== "customer") {
 
                     fail(
-                        "Administrators must use email and password",
+                        "Administrators and riders must use email and password",
                         403
                     );
 
@@ -459,10 +475,10 @@ app.post(
 
             if (existing) {
 
-                if (existing.role === "admin") {
+                if (existing.role !== "customer") {
 
                     fail(
-                        "Administrators must use email and password",
+                        "Administrators and riders must use email and password",
                         403
                     );
 

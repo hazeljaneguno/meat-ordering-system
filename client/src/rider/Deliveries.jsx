@@ -1537,7 +1537,7 @@ function DeliveryCard({
 
             {!order.acceptedAt &&
                 !closed &&
-                order.status !== "Arrived" && (
+                (
 
                 <button
 

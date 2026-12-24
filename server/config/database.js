@@ -1,3 +1,4 @@
+import EmailVerification from "../models/EmailVerification.js";
 
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
@@ -202,6 +203,7 @@ export async function connectDatabase() {
     await Promise.all([
 
         User.init(),
+        EmailVerification.init(),
 
         Schedule.init()
 
