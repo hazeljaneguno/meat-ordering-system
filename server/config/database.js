@@ -51,15 +51,48 @@ async function initializeAdmin() {
     }
 
 
-    /* PRESERVE EXISTING ADMIN ACCOUNT */
+/* ========================================
+   VERIFY EXISTING ADMIN ACCOUNT
+======================================== */
 
-    if (existing) {
+if (existing) {
+
+    if (!existing.password) {
+
+        console.warn(
+            "Admin account has no stored password."
+        );
+
+    } else if (ADMIN_PASSWORD) {
+
+        const passwordMatches = await bcrypt.compare(
+            ADMIN_PASSWORD,
+            existing.password
+        );
+
+        if (passwordMatches) {
+
+            console.log(
+                "Admin account ready - password verified"
+            );
+
+        } else {
+
+            console.warn(
+                "Admin account exists - password does not match ADMIN_PASSWORD"
+            );
+
+        }
+
+    } else {
 
         console.log("Admin account ready");
 
-        return;
-
     }
+
+    return;
+
+}
 
 
     /* VALIDATE PASSWORD FOR NEW ADMIN */
