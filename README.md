@@ -18,3 +18,9 @@ Cash on delivery only; no delivery fee. Sunday orders go to the following Sunday
 
 ## Modular layout
 Frontend pages are in src/admin, src/customer and src/auth; shared order display and navigation in components; API and push in services; CSS in styles. Backend models, route modules (including handlers), middleware, services and database initialization are separate. App.jsx owns shared state; main.jsx only mounts React.
+
+## Delivery tracking
+- Checkout: edit saved delivery address, tap the map or use GPS, then save. Existing orders without pins remain valid.
+- Admin: advance to Out for delivery and enter estimated minutes. Open Delivery map / GPS, start sharing on the delivery phone, and keep the page open. Stop sharing before leaving. Customers open Track delivery; updates poll every five seconds. GPS older than 30 seconds is hidden. Arrived/Delivered stops tracking on the server.
+- ETA countdown is based on the admin estimate. Optional road route and route estimate: set `VITE_ROUTING_URL` to an HTTPS OSRM-compatible service you control or are authorized to use. Without it, distance is straight-line and no road route is drawn. Map tiles use OpenStreetMap with attribution; use an appropriate tile provider for production traffic. Routing sends coordinates to the configured provider; disclose this to customers. HTTPS and GPS permission are required.
+- Deploy backend before frontend. Keep existing environment variables. No new npm dependencies. Browser GPS does not reliably run in background. Admin accounts can share location; no separate rider role is added.

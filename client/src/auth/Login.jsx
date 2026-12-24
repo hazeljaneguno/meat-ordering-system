@@ -1,9 +1,6 @@
 import React, { useState, useRef } from "react";
 
-import {
-    GoogleOAuthProvider,
-    GoogleLogin
-} from "@react-oauth/google";
+import GoogleSignIn from "./GoogleSignIn";
 
 import {
     api,
@@ -491,30 +488,11 @@ export default function Login({
                             aria-busy={loading}
                         >
 
-                            {!loading && (
-
-                                <GoogleOAuthProvider
-                                    clientId={GOOGLE_CLIENT_ID}
-                                >
-
-                                    <GoogleLogin
-                                        onSuccess={handleGoogle}
-                                        onError={() =>
-                                            setError(
-                                                "Google Sign-In failed. Please try again."
-                                            )
-                                        }
-                                        theme="outline"
-                                        size="large"
-                                        shape="rectangular"
-                                        text="continue_with"
-                                        logo_alignment="left"
-                                        useOneTap={false}
-                                    />
-
-                                </GoogleOAuthProvider>
-
-                            )}
+                            <GoogleSignIn
+                                clientId={GOOGLE_CLIENT_ID}
+                                onSuccess={handleGoogle}
+                                onError={error => setError(error?.message || "Google Sign-In failed. Please try again.")}
+                            />
 
                         </div>
 

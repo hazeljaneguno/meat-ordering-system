@@ -24,6 +24,11 @@ const Order = model("Order", {
     phone: String,
 
     address: String,
+    deliveryLocation: { latitude: Number, longitude: Number },
+    riderLocation: { latitude: Number, longitude: Number, updatedAt: Date },
+    trackingActive: { type: Boolean, default: false },
+    estimatedArrivalAt: Date,
+
 
 
     /* =====================================

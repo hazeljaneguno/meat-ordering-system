@@ -107,6 +107,8 @@ const User = model("User", {
     ===================================== */
 
     delivery: {
+        deliveryLocation: { latitude: Number, longitude: Number },
+
 
         phone: {
             type: String,

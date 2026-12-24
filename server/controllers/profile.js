@@ -1,3 +1,4 @@
+import { point } from "../services/tracking.js";
 import mongoose from "mongoose";
 
 import { auth } from "../middleware/auth.js";
@@ -96,6 +97,7 @@ export default function register(app) {
                             phone,
                             address,
                             schedule: schedule._id,
+                            deliveryLocation: point(body.deliveryLocation),
                             updatedAt: new Date()
                         }
                     }

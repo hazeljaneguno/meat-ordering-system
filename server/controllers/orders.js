@@ -1,3 +1,4 @@
+import { point, eta, activeStatuses } from "../services/tracking.js";
 import mongoose from "mongoose";
 
 
@@ -375,6 +376,25 @@ function confirmDelivery(order, body, adminId) {
 ========================================= */
 
 export default function register(app) {
+    app.get('/api/orders/:id/tracking', auth, wrap(async (req,res) => {
+        const query = {_id:req.params.id};
+        if (req.user.role !== 'admin') query.user = req.user.id;
+        const order = await Order.findOne(query).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
+        if (!order) fail('Order not found',404);
+        if (!order.trackingActive || !activeStatuses.includes(order.status)) order.riderLocation = undefined;
+        res.set('Cache-Control','no-store').json(order);
+    }));
+    app.patch('/api/admin/orders/:id/tracking', auth, admin, wrap(async (req,res) => {
+        const body = req.body || {};
+        const changes = {};
+        if (body.active === false) { changes.trackingActive = false; changes.riderLocation = null; }
+        else if (body.location != null) { changes.riderLocation = {...point(body.location),updatedAt:new Date()}; changes.trackingActive = true; }
+        if (body.minutes != null) changes.estimatedArrivalAt = eta(body.minutes);
+        if (!Object.keys(changes).length) fail('No tracking update',400);
+        const order = await Order.findOneAndUpdate({_id:req.params.id,status:{$in:activeStatuses}},{$set:changes},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
+        if (!order) fail('Order is not out for delivery',409);
+        res.json(order);
+    }));
 
     /* =====================================
        CUSTOMER: PLACE ORDER
@@ -695,6 +715,7 @@ if (!updatedProduct) {
                             phone,
 
                             address: body.address.trim(),
+                            deliveryLocation: point(body.deliveryLocation),
 
                             location: schedule.name,
 
@@ -762,6 +783,7 @@ if (!updatedProduct) {
                                     phone,
 
                                     address: body.address.trim(),
+                            deliveryLocation: point(body.deliveryLocation),
 
                                     schedule: schedule._id,
 
@@ -1045,6 +1067,8 @@ res.status(201).json(order);
                     /* UPDATE DELIVERY STATUS */
 
                     order.status = status;
+                    if (status === "Out for delivery" && body.estimatedDeliveryMinutes != null) order.estimatedArrivalAt = eta(body.estimatedDeliveryMinutes);
+                    if (!activeStatuses.includes(status)) { order.trackingActive = false; order.riderLocation = undefined; order.estimatedArrivalAt = undefined; }
 
 
                     /* SAVE DELIVERY AND PAYMENT TOGETHER */
