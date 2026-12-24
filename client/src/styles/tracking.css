@@ -2,73 +2,6 @@
 
 .map-route{position:absolute;inset:0;pointer-events:none}
 
-/* =========================================
-   TRACKING THEME
-========================================= */
-
-.tracking-screen {
-    background: var(--bg, #f8f9fa);
-    color: var(--text, #1f2937);
-}
-
-.tracking-header {
-    background: var(--primary);
-    color: #fff;
-}
-
-.tracking-header button {
-    background: #ffffff20;
-    color: #fff;
-}
-
-.location-picker button,
-.track-order-button,
-.tracking-admin button {
-    background: var(--primary);
-    color: #fff;
-}
-
-.tracking-panel,
-.tracking-details details,
-.tracking-map-label {
-    background: var(--card, #ffffff);
-    color: var(--text, #1f2937);
-    border-color: var(--border, #e5e7eb);
-}
-
-.tracking-timeline div,
-.tracking-summary small {
-    color: var(--muted, #6b7280);
-}
-
-.tracking-timeline div.done,
-.tracking-eta {
-    color: var(--primary);
-}
-
-.map-marker.rider {
-    background: var(--primary);
-}
-
-.map-marker.home {
-    background: #dc2626;
-}
-
-.map-controls button {
-    background: var(--card, #ffffff);
-    color: var(--text, #1f2937);
-}
-
-.tracking-details summary {
-    color: var(--text, #1f2937);
-}
-
-.tracking-admin input {
-    background: var(--card, #ffffff);
-    color: var(--text, #1f2937);
-    border-color: var(--border, #e5e7eb);
-}
-
 /* ========================================
    FRESH MEAT SHOP TRACKING THEME
 ======================================== */
@@ -247,3 +180,224 @@
     outline-color: var(--tracking-primary);
 }
 .tracking-pin-editor{margin-top:14px}.tracking-pin-editor .delivery-map{height:320px}.tracking-pin-editor button:disabled{opacity:.55;cursor:not-allowed}
+
+/* =========================================
+   MAP MARKERS
+========================================= */
+
+.map-marker {
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+
+    padding: 0;
+
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+
+    font-size: 21px;
+
+    box-shadow: 0 3px 12px #0003;
+
+    pointer-events: none;
+}
+
+.map-marker.home {
+    background: #374151;
+    color: #ffffff;
+    z-index: 3;
+}
+
+.map-marker.rider {
+    --rider-glow: #b91c1c;
+
+    background: var(--rider-glow);
+    color: #ffffff;
+
+    z-index: 4;
+
+    isolation: isolate;
+
+    transition:
+        left 0.5s linear,
+        top 0.5s linear;
+}
+
+
+/* =========================================
+   CONTINUOUS RIDER GLOW
+========================================= */
+
+.map-marker.rider.is-moving::before,
+.map-marker.rider.is-moving::after {
+    content: "";
+
+    position: absolute;
+    inset: -5px;
+
+    border: 2px solid var(--rider-glow);
+    border-radius: 50%;
+
+    pointer-events: none;
+
+    animation: rider-glow 2s ease-out infinite;
+}
+
+.map-marker.rider.is-moving::after {
+    animation-delay: -1s;
+}
+
+@keyframes rider-glow {
+
+    0% {
+        transform: scale(1);
+        opacity: 0.85;
+    }
+
+    100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+
+}
+
+
+/* =========================================
+   DELIVERY ROUTE
+========================================= */
+
+.map-route {
+    position: absolute;
+    inset: 0;
+
+    pointer-events: none;
+}
+
+.map-route polyline {
+    stroke: #ffffff;
+}
+
+.map-route .delivery-route-line {
+    stroke: #b91c1c;
+}
+
+
+/* =========================================
+   MAP CONTROLS
+========================================= */
+
+.map-controls {
+    z-index: 5;
+}
+
+.map-controls button {
+    background: #ffffff;
+    color: #b91c1c;
+
+    border: 1px solid #e5e7eb;
+
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.map-controls button:hover {
+    background: #fef2f2;
+}
+
+.map-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.map-credit {
+    z-index: 5;
+}
+
+
+/* =========================================
+   LOCATION PICKER
+========================================= */
+
+.location-picker h4 {
+    margin: 0;
+}
+
+.location-picker p {
+    margin: 0;
+
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.location-gps-button {
+    width: 100%;
+
+    background: #b91c1c;
+    color: #ffffff;
+
+    padding: 12px;
+
+    border-radius: 10px;
+}
+
+.location-gps-button:hover {
+    background: #991b1b;
+}
+
+.location-gps-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   SELECTED DELIVERY LOCATION
+========================================= */
+
+.location-selected {
+    display: flex;
+    flex-direction: column;
+
+    gap: 5px;
+    padding: 12px;
+
+    background: #fef2f2;
+    color: #991b1b;
+
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+}
+
+.location-selected strong {
+    font-size: 14px;
+}
+
+.location-selected small {
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.location-hint {
+    color: #6b7280;
+}
+
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .map-marker.rider {
+        transition: none;
+    }
+
+    .map-marker.rider.is-moving::before,
+    .map-marker.rider.is-moving::after {
+        animation: none;
+        opacity: 0.5;
+    }
+
+}
