@@ -268,16 +268,20 @@ app.post(
         /* VALIDATE CREDENTIALS */
 
         if (
-            typeof email !== "string" ||
-            !emailPattern.test(email.trim()) ||
-            typeof password !== "string" ||
-            !password ||
-            Buffer.byteLength(password) > 72
-        ) {
 
-            console.warn(
-                "[LOGIN] Invalid credentials format"
-            );
+            typeof email !== "string" ||
+
+            email.trim().length > 254 ||
+
+            !emailPattern.test(email.trim()) ||
+
+            typeof password !== "string" ||
+
+            !password ||
+
+            Buffer.byteLength(password) > 72
+
+        ) {
 
             fail("Invalid email or password", 401);
 
@@ -304,9 +308,7 @@ app.post(
 
         if (!user) {
 
-            console.warn(
-                "[LOGIN] Account not found"
-            );
+            console.warn("[LOGIN] Account not found");
 
             fail("Invalid email or password", 401);
 
@@ -316,13 +318,12 @@ app.post(
         /* CHECK STORED PASSWORD */
 
         if (
-            typeof user.password !== "string" ||
-            !user.password
-        ) {
 
-            console.warn(
-                "[LOGIN] Account has no stored password"
-            );
+            typeof user.password !== "string" ||
+
+            !user.password
+
+        ) {
 
             fail("Invalid email or password", 401);
 
@@ -332,30 +333,70 @@ app.post(
         /* VERIFY PASSWORD */
 
         const passwordMatches = await bcrypt.compare(
+
             password,
+
             user.password
+
         );
 
         if (!passwordMatches) {
 
-            console.warn(
-                "[LOGIN] Password mismatch"
-            );
+            console.warn("[LOGIN] Password mismatch");
 
             fail("Invalid email or password", 401);
 
         }
 
 
-        /* CREATE SESSION */
+        /* VALIDATE ACCOUNT ROLE */
 
-        if (user.role === "rider" && user.riderDisabled) fail("Invalid email or password",401);
+        if (
+
+            !["admin", "customer", "rider"]
+                .includes(user.role)
+
+        ) {
+
+            fail("Invalid account role", 403);
+
+        }
+
+
+        /* PROTECT DISABLED RIDER ACCOUNTS */
+
+        if (
+
+            user.role === "rider" &&
+
+            user.riderDisabled
+
+        ) {
+
+            fail(
+
+                "Your delivery rider account is disabled. Contact the administrator.",
+
+                403
+
+            );
+
+        }
+
+
+        /* CREATE LOGIN SESSION */
+
         const session = createSession(user);
 
         console.log(
+
             "[LOGIN] Successful:",
+
             user.role
+
         );
+
+        res.set("Cache-Control", "no-store");
 
         res.status(200).json(session);
 

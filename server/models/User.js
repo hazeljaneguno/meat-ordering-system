@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 import { model } from "./model.js";
@@ -9,15 +10,16 @@ import { model } from "./model.js";
 
 const User = model("User", {
 
+
     /* =====================================
        ACCOUNT INFORMATION
     ===================================== */
 
-    riderDisabled: { type: Boolean, default: false },
     name: {
         type: String,
         required: true,
-        trim: true
+        trim: true,
+        maxlength: 120
     },
 
     email: {
@@ -25,15 +27,54 @@ const User = model("User", {
         required: true,
         unique: true,
         lowercase: true,
-        trim: true
+        trim: true,
+        maxlength: 254
     },
 
     password: {
         type: String,
         select: false,
+
         required: function () {
-            return this.role === "admin" || !this.googleId;
+
+            return (
+
+                this.role === "admin" ||
+
+                this.role === "rider" ||
+
+                !this.googleId
+
+            );
+
         }
+    },
+
+
+    /* =====================================
+       ACCOUNT ROLE
+    ===================================== */
+
+    role: {
+        type: String,
+
+        enum: [
+            "admin",
+            "customer",
+            "rider"
+        ],
+
+        default: "customer"
+    },
+
+
+    /* =====================================
+       DELIVERY RIDER ACCOUNT STATUS
+    ===================================== */
+
+    riderDisabled: {
+        type: Boolean,
+        default: false
     },
 
 
@@ -55,17 +96,6 @@ const User = model("User", {
     emailVerified: {
         type: Boolean,
         default: false
-    },
-
-
-    /* =====================================
-       ACCOUNT ROLE
-    ===================================== */
-
-    role: {
-        type: String,
-        enum: ["admin", "customer", "rider"],
-        default: "customer"
     },
 
 
@@ -108,8 +138,22 @@ const User = model("User", {
     ===================================== */
 
     delivery: {
-        deliveryLocation: { latitude: Number, longitude: Number },
 
+        deliveryLocation: {
+
+            latitude: {
+                type: Number,
+                min: -85,
+                max: 85
+            },
+
+            longitude: {
+                type: Number,
+                min: -180,
+                max: 180
+            }
+
+        },
 
         phone: {
             type: String,

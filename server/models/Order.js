@@ -1,13 +1,15 @@
+
 import mongoose from "mongoose";
 
 import { model } from "./model.js";
 
 
-/* =========================================
+/* ========================================
    ORDER MODEL
-========================================= */
+======================================== */
 
 const Order = model("Order", {
+
 
     /* =====================================
        CUSTOMER INFORMATION
@@ -19,19 +21,125 @@ const Order = model("Order", {
         required: true
     },
 
-    assignedRider: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
-    assignedAt: Date,
-    acceptedAt: Date,
     name: String,
 
     phone: String,
 
     address: String,
-    deliveryLocation: { latitude: Number, longitude: Number },
-    riderLocation: { latitude: Number, longitude: Number, updatedAt: Date },
-    trackingActive: { type: Boolean, default: false },
-    estimatedArrivalAt: Date,
 
+
+    /* =====================================
+       DELIVERY RIDER ASSIGNMENT
+    ===================================== */
+
+    assignedRider: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+        index: true
+    },
+
+    assignedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
+
+    assignedAt: {
+        type: Date,
+        default: null
+    },
+
+    acceptedAt: {
+        type: Date,
+        default: null
+    },
+
+
+    /* =====================================
+       CUSTOMER DELIVERY LOCATION
+    ===================================== */
+
+    deliveryLocation: {
+
+        latitude: {
+            type: Number,
+            min: -85,
+            max: 85,
+            default: null
+        },
+
+        longitude: {
+            type: Number,
+            min: -180,
+            max: 180,
+            default: null
+        }
+
+    },
+
+
+    /* =====================================
+       LIVE RIDER GPS LOCATION
+    ===================================== */
+
+    riderLocation: {
+
+        latitude: {
+            type: Number,
+            min: -85,
+            max: 85,
+            default: null
+        },
+
+        longitude: {
+            type: Number,
+            min: -180,
+            max: 180,
+            default: null
+        },
+
+        updatedAt: {
+            type: Date,
+            default: null
+        }
+
+    },
+
+
+    /* =====================================
+       LIVE DELIVERY TRACKING
+    ===================================== */
+
+    trackingActive: {
+        type: Boolean,
+        default: false
+    },
+
+    estimatedArrivalAt: {
+        type: Date,
+        default: null
+    },
+
+
+    /* =====================================
+       DELIVERY TIMESTAMPS
+    ===================================== */
+
+    outForDeliveryAt: {
+        type: Date,
+        default: null
+    },
+
+    arrivedAt: {
+        type: Date,
+        default: null
+    },
+
+    deliveredAt: {
+        type: Date,
+        default: null
+    },
 
 
     /* =====================================
@@ -89,27 +197,25 @@ const Order = model("Order", {
         type: String,
 
         enum: [
+
             "Pending",
+
             "Confirmed",
+
             "Preparing",
+
             "Out for delivery",
+
             "On the way to your house",
+
             "Arrived",
+
             "Delivered"
+
         ],
 
         default: "Pending"
 
-    },
-
-
-    /* =====================================
-       ACTUAL DELIVERY DATE
-    ===================================== */
-
-    deliveredAt: {
-        type: Date,
-        default: null
     },
 
 
@@ -140,11 +246,17 @@ const Order = model("Order", {
         type: String,
 
         enum: [
+
             "Unverified",
+
             "Unpaid",
+
             "Partially paid",
+
             "Paid",
+
             "Overdue"
+
         ],
 
         default: "Unverified"

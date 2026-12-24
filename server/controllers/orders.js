@@ -1,20 +1,38 @@
-import { point, eta, activeStatuses } from "../services/tracking.js";
+
 import mongoose from "mongoose";
+
+import {
+    point,
+    eta,
+    activeStatuses
+} from "../services/tracking.js";
 
 
 /* =========================================
    MIDDLEWARE
 ========================================= */
 
-import { auth, admin } from "../middleware/auth.js";
-import { wrap, fail } from "../middleware/errors.js";
+import {
+    auth,
+    admin,
+    adminOrRider
+} from "../middleware/auth.js";
+
+import {
+    wrap,
+    fail
+} from "../middleware/errors.js";
 
 
 /* =========================================
    NOTIFICATION SERVICES
 ========================================= */
 
-import { push, pushReady } from "../services/push.js";
+import {
+    push,
+    pushReady
+} from "../services/push.js";
+
 import { sendEmail } from "../services/email.js";
 
 
@@ -39,11 +57,14 @@ import {
     paymentDueDate,
     formatDate
 } from "../services/deliverySchedule.js";
+
+
 /* =========================================
    DELIVERY STATUS
 ========================================= */
 
 const stages = [
+
     "Pending",
     "Confirmed",
     "Preparing",
@@ -51,11 +72,34 @@ const stages = [
     "On the way to your house",
     "Arrived",
     "Delivered"
+
 ];
+
+const riderStatuses = [
+
+    "Out for delivery",
+    "On the way to your house",
+    "Arrived",
+    "Delivered"
+
+];
+
+const pinStatuses = [
+
+    "Pending",
+    "Confirmed",
+    "Preparing"
+
+];
+
+const trackingFields =
+
+    "status deliveryLocation riderLocation " +
+    "trackingActive estimatedArrivalAt";
 
 
 /* =========================================
-   DELIVERY NOTIFICATION MESSAGES
+   NOTIFICATION MESSAGES
 ========================================= */
 
 const messages = {
@@ -85,6 +129,68 @@ const messages = {
 
 
 /* =========================================
+   VALIDATION UTILITIES
+========================================= */
+
+function validId(id) {
+
+    return mongoose.isObjectIdOrHexString(id);
+
+}
+
+function requireId(id) {
+
+    if (!validId(id)) {
+
+        fail("Invalid record ID", 400);
+
+    }
+
+}
+
+function validPoint(value) {
+
+    return (
+
+        Number.isFinite(value?.latitude) &&
+
+        Number.isFinite(value?.longitude) &&
+
+        Math.abs(value.latitude) <= 85 &&
+
+        Math.abs(value.longitude) <= 180
+
+    );
+
+}
+
+function validateMinutes(value) {
+
+    const minutes = Number(value);
+
+    if (
+
+        !Number.isInteger(minutes) ||
+
+        minutes < 1 ||
+
+        minutes > 360
+
+    ) {
+
+        fail(
+            "Estimated minutes must be between 1 and 360",
+            400
+        );
+
+    }
+
+    return minutes;
+
+}
+
+
+/* =========================================
    PAYMENT UTILITIES
 ========================================= */
 
@@ -93,7 +199,6 @@ function cents(value) {
     return Math.round(Number(value) * 100);
 
 }
-
 
 function money(value) {
 
@@ -109,6 +214,37 @@ function money(value) {
 
 
 /* =========================================
+   SAFE TRACKING RESPONSE
+========================================= */
+
+function safeTracking(order) {
+
+    const data = typeof order.toObject === "function"
+
+        ? order.toObject()
+
+        : { ...order };
+
+    if (
+
+        !data.trackingActive ||
+
+        !activeStatuses.includes(data.status)
+
+    ) {
+
+        data.trackingActive = false;
+
+        data.riderLocation = null;
+
+    }
+
+    return data;
+
+}
+
+
+/* =========================================
    SEND PUSH NOTIFICATION
 ========================================= */
 
@@ -119,7 +255,9 @@ async function sendPushNotification(userId, message) {
     try {
 
         const subscriptions = await Subscription.find({
+
             user: userId
+
         });
 
         await Promise.allSettled(
@@ -131,8 +269,11 @@ async function sendPushNotification(userId, message) {
                     await push.sendNotification(
 
                         {
+
                             endpoint: subscription.endpoint,
+
                             keys: subscription.keys
+
                         },
 
                         JSON.stringify({
@@ -144,22 +285,33 @@ async function sendPushNotification(userId, message) {
                         }),
 
                         {
+
                             timeout: 10000
+
                         }
 
                     );
 
                 } catch (error) {
 
-                    if ([404, 410].includes(error.statusCode)) {
+                    if (
+
+                        [404, 410].includes(
+                            error.statusCode
+                        )
+
+                    ) {
 
                         await subscription.deleteOne();
 
                     } else {
 
                         console.warn(
+
                             "Push notification failed:",
+
                             error.statusCode || error.name
+
                         );
 
                     }
@@ -173,66 +325,145 @@ async function sendPushNotification(userId, message) {
     } catch (error) {
 
         console.warn(
+
             "Unable to send push notifications:",
+
             error.name
+
         );
 
     }
 
 }
 
+
+/* =========================================
+   SEND CUSTOMER NOTIFICATIONS
+========================================= */
+
+async function notifyCustomer(
+    order,
+    subject,
+    message,
+    category = "deliveryUpdates"
+) {
+
+    const orderNumber = String(order._id)
+
+        .slice(-8)
+
+        .toUpperCase();
+
+    const startedAt = Date.now();
+
+    const [emailResult, pushResult] =
+
+        await Promise.allSettled([
+
+            sendEmail(
+
+                order.user,
+
+                `Order #${orderNumber} — ${subject}`,
+
+                message,
+
+                category
+
+            ),
+
+            sendPushNotification(
+
+                order.user,
+
+                message
+
+            )
+
+        ]);
+
+    console.log("Notification results:", {
+
+        order: String(order._id),
+
+        emailAccepted:
+
+            emailResult.status === "fulfilled" &&
+
+            emailResult.value === true,
+
+        pushTaskCompleted:
+
+            pushResult.status === "fulfilled",
+
+        duration: `${Date.now() - startedAt}ms`
+
+    });
+
+}
+
+
 /* =========================================
    CONFIRM DELIVERY AND PAYMENT
 ========================================= */
 
-function confirmDelivery(order, body, adminId) {
+function confirmDelivery(order, body, staffId) {
 
     const confirmation = body.paymentConfirmation;
 
+    if (
 
-    /* VALIDATE PAYMENT CONFIRMATION */
+        !["paid", "cod", "credit"]
+            .includes(confirmation)
 
-    if (!["paid", "cod", "credit"].includes(confirmation)) {
+    ) {
 
         fail(
+
             "Confirm whether the customer has paid or will pay later.",
+
             400
+
         );
 
     }
 
 
-    /* VALIDATE EXISTING PAYMENT RECORD */
+    /* VALIDATE PAYMENT RECORD */
 
     const totalCents = cents(order.total);
 
-    const paidCents = cents(order.amountPaid || 0);
+    const paidCents = cents(
+        order.amountPaid || 0
+    );
 
     if (
+
         !Number.isSafeInteger(totalCents) ||
+
         !Number.isSafeInteger(paidCents) ||
+
         totalCents < 0 ||
+
         paidCents < 0 ||
+
         paidCents > totalCents
+
     ) {
 
         fail("Invalid existing payment record", 409);
 
     }
 
-
     const now = new Date();
 
     const remainingCents = totalCents - paidCents;
-
-
-    /* RECORD ACTUAL DELIVERY DATE */
 
     order.deliveredAt = now;
 
 
     /* =====================================
-       CUSTOMER HAS FULLY PAID
+       FULLY PAID
     ===================================== */
 
     if (confirmation === "paid") {
@@ -245,7 +476,7 @@ function confirmDelivery(order, body, adminId) {
 
                 receivedAt: now,
 
-                receivedBy: adminId,
+                receivedBy: staffId,
 
                 note: "Payment confirmed upon delivery"
 
@@ -283,22 +514,23 @@ function confirmDelivery(order, body, adminId) {
     }
 
 
-    /* =====================================
-       CUSTOMER ALREADY FULLY PAID
-    ===================================== */
+    /* PROTECT FULLY PAID ORDERS */
 
     if (remainingCents <= 0) {
 
         fail(
+
             "This order is already fully paid. Select Fully paid.",
+
             409
+
         );
 
     }
 
 
     /* =====================================
-       CUSTOMER HAS NOT FULLY PAID
+       UNPAID OR CREDIT PAYMENT
     ===================================== */
 
     order.paymentMethod = confirmation;
@@ -307,14 +539,14 @@ function confirmDelivery(order, body, adminId) {
         confirmation === "credit";
 
     order.paymentStatus =
+
         paidCents > 0
+
             ? "Partially paid"
+
             : "Unpaid";
 
     order.paidAt = null;
-
-
-    /* CALCULATE PAYMENT DEADLINE */
 
     order.paymentDueDate = paymentDueDate(
 
@@ -324,15 +556,9 @@ function confirmDelivery(order, body, adminId) {
 
     );
 
-
-    /* RESET SCHEDULED REMINDER HISTORY */
-
     order.sentReminders = [];
 
     order.lastReminderAt = null;
-
-
-    /* GENERATE CUSTOMER NOTIFICATION */
 
     const balance = remainingCents / 100;
 
@@ -375,46 +601,419 @@ function confirmDelivery(order, body, adminId) {
    REGISTER ORDER ROUTES
 ========================================= */
 
-const deliveryStaff = (req,res,next) => ["admin","rider"].includes(req.user.role) ? next() : res.status(403).json({error:"Delivery staff only"});
-
 export default function register(app) {
-    app.get('/api/orders/:id/tracking', auth, wrap(async (req,res) => {
-        const query = {_id:req.params.id};
-        if (req.user.role === 'rider') query.assignedRider = req.user.id;
-        else if (req.user.role !== 'admin') query.user = req.user.id;
-        const order = await Order.findOne(query).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
-        if (!order) fail('Order not found',404);
-        if (!order.trackingActive || !activeStatuses.includes(order.status)) order.riderLocation = undefined;
-        res.set('Cache-Control','no-store').json(order);
-    }));
-    // Add a missing pin to an existing order, without changing its address or payment.
-    app.patch('/api/orders/:id/location', auth, wrap(async (req,res) => {
-        if (!mongoose.isValidObjectId(req.params.id)) fail('Invalid order ID',400);
-        const location = point(req.body?.deliveryLocation);
-        if (!location) fail('Select a delivery location',400);
-        const query = {_id:req.params.id};
-        const isAdmin = req.user.role === 'admin';
-        if (!isAdmin) query.user = req.user.id;
-        const existing = await Order.findOne(query).select('status deliveryLocation');
-        if (!existing) fail('Order not found',404);
-        const allowed = isAdmin ? ['Pending','Confirmed','Preparing',...activeStatuses] : ['Pending','Confirmed','Preparing'];
-        if (!allowed.includes(existing.status)) fail('Contact the shop to add a location at this delivery stage',409);
-        const updated = await Order.findOneAndUpdate({...query,status:{$in:allowed},$or:[{'deliveryLocation.latitude':null},{'deliveryLocation.longitude':null}]},{$set:{deliveryLocation:location}},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
-        if (!updated) fail('A location is already saved or the order status changed',409);
-        if (!updated.trackingActive || !activeStatuses.includes(updated.status)) updated.riderLocation = undefined;
-        res.set('Cache-Control','no-store').json(updated);
-    }));
-    app.patch('/api/admin/orders/:id/tracking', auth, deliveryStaff, wrap(async (req,res) => {
-        const body = req.body || {};
-        const changes = {};
-        if (body.active === false) { changes.trackingActive = false; changes.riderLocation = null; }
-        else if (body.location != null) { changes.riderLocation = {...point(body.location),updatedAt:new Date()}; changes.trackingActive = true; }
-        if (body.minutes != null) changes.estimatedArrivalAt = eta(body.minutes);
-        if (!Object.keys(changes).length) fail('No tracking update',400);
-        const order = await Order.findOneAndUpdate({_id:req.params.id,status:{$in:activeStatuses},...(req.user.role === "rider" ? {assignedRider:req.user.id,acceptedAt:{$ne:null}} : {})},{$set:changes},{returnDocument:'after',runValidators:true}).select('status deliveryLocation riderLocation trackingActive estimatedArrivalAt');
-        if (!order) fail('Order is not out for delivery',409);
-        res.json(order);
-    }));
+
+
+    /* =====================================
+       GET LIVE DELIVERY TRACKING
+    ===================================== */
+
+    app.get(
+
+        "/api/orders/:id/tracking",
+
+        auth,
+
+        wrap(async (req, res) => {
+
+            requireId(req.params.id);
+
+            const query = {
+
+                _id: req.params.id
+
+            };
+
+
+            /* ASSIGNED RIDER ONLY */
+
+            if (req.user.role === "rider") {
+
+                query.assignedRider = req.user.id;
+
+                query.status = {
+
+                    $in: [
+
+                        ...pinStatuses,
+
+                        ...activeStatuses,
+
+                        "Arrived"
+
+                    ]
+
+                };
+
+            }
+
+
+            /* CUSTOMER OWN ORDERS ONLY */
+
+            else if (req.user.role !== "admin") {
+
+                query.user = req.user.id;
+
+            }
+
+
+            const order = await Order.findOne(query)
+
+                .select(trackingFields)
+
+                .lean();
+
+            if (!order) {
+
+                fail("Order not found", 404);
+
+            }
+
+            res.set("Cache-Control", "no-store");
+
+            res.json(
+                safeTracking(order)
+            );
+
+        })
+
+    );
+
+
+    /* =====================================
+       ADD MISSING CUSTOMER LOCATION
+    ===================================== */
+
+    app.patch(
+
+        "/api/orders/:id/location",
+
+        auth,
+
+        wrap(async (req, res) => {
+
+            requireId(req.params.id);
+
+            if (
+
+                !["admin", "customer"]
+                    .includes(req.user.role)
+
+            ) {
+
+                fail(
+                    "Customer or administrator access required",
+                    403
+                );
+
+            }
+
+            const location = point(
+                req.body?.deliveryLocation
+            );
+
+            if (!validPoint(location)) {
+
+                fail("Select a valid delivery location", 400);
+
+            }
+
+            const isAdmin =
+                req.user.role === "admin";
+
+            const query = {
+
+                _id: req.params.id
+
+            };
+
+            if (!isAdmin) {
+
+                query.user = req.user.id;
+
+            }
+
+            const allowed = isAdmin
+
+                ? [
+                    ...pinStatuses,
+                    ...activeStatuses
+                ]
+
+                : pinStatuses;
+
+            const existing = await Order.findOne(query)
+
+                .select("status deliveryLocation");
+
+            if (!existing) {
+
+                fail("Order not found", 404);
+
+            }
+
+            if (!allowed.includes(existing.status)) {
+
+                fail(
+
+                    "Contact the shop to add a location at this delivery stage",
+
+                    409
+
+                );
+
+            }
+
+            if (validPoint(existing.deliveryLocation)) {
+
+                fail("A delivery location is already saved", 409);
+
+            }
+
+
+            /* SAVE MISSING LOCATION ONLY */
+
+            const updated = await Order.findOneAndUpdate(
+
+                {
+
+                    ...query,
+
+                    status: {
+                        $in: allowed
+                    },
+
+                    $or: [
+
+                        {
+                            "deliveryLocation.latitude": null
+                        },
+
+                        {
+                            "deliveryLocation.longitude": null
+                        },
+
+                        {
+                            "deliveryLocation.latitude": {
+                                $lt: -85
+                            }
+                        },
+
+                        {
+                            "deliveryLocation.latitude": {
+                                $gt: 85
+                            }
+                        },
+
+                        {
+                            "deliveryLocation.longitude": {
+                                $lt: -180
+                            }
+                        },
+
+                        {
+                            "deliveryLocation.longitude": {
+                                $gt: 180
+                            }
+                        }
+
+                    ]
+
+                },
+
+                {
+
+                    $set: {
+
+                        deliveryLocation: location
+
+                    }
+
+                },
+
+                {
+
+                    returnDocument: "after",
+
+                    runValidators: true
+
+                }
+
+            ).select(trackingFields);
+
+            if (!updated) {
+
+                fail(
+
+                    "Location already saved or order status changed",
+
+                    409
+
+                );
+
+            }
+
+            res.set("Cache-Control", "no-store");
+
+            res.json(
+                safeTracking(updated)
+            );
+
+        })
+
+    );
+
+
+    /* =====================================
+       ADMIN OR RIDER: UPDATE GPS
+    ===================================== */
+
+    app.patch(
+
+        "/api/admin/orders/:id/tracking",
+
+        auth,
+
+        adminOrRider,
+
+        wrap(async (req, res) => {
+
+            requireId(req.params.id);
+
+            const body = req.body || {};
+
+            const changes = {};
+
+
+            /* STOP GPS TRACKING */
+
+            if (body.active === false) {
+
+                changes.trackingActive = false;
+
+                changes.riderLocation = null;
+
+            }
+
+
+            /* UPDATE LIVE GPS */
+
+            else if (body.location != null) {
+
+                const location = point(body.location);
+
+                if (!validPoint(location)) {
+
+                    fail("Invalid GPS coordinates", 400);
+
+                }
+
+                changes.riderLocation = {
+
+                    latitude: location.latitude,
+
+                    longitude: location.longitude,
+
+                    updatedAt: new Date()
+
+                };
+
+                changes.trackingActive = true;
+
+            }
+
+
+            /* UPDATE ESTIMATED ARRIVAL */
+
+            if (body.minutes != null) {
+
+                changes.estimatedArrivalAt = eta(
+
+                    validateMinutes(body.minutes)
+
+                );
+
+            }
+
+            if (!Object.keys(changes).length) {
+
+                fail("No tracking update provided", 400);
+
+            }
+
+
+            /* CHECK ACTIVE DELIVERY */
+
+            const query = {
+
+                _id: req.params.id,
+
+                status: {
+                    $in: activeStatuses
+                }
+
+            };
+
+
+            /* RIDER MUST BE ASSIGNED AND ACCEPTED */
+
+            if (req.user.role === "rider") {
+
+                query.assignedRider = req.user.id;
+
+                query.acceptedAt = {
+
+                    $exists: true,
+
+                    $ne: null
+
+                };
+
+            }
+
+
+            /* SAVE TRACKING */
+
+            const order = await Order.findOneAndUpdate(
+
+                query,
+
+                {
+                    $set: changes
+                },
+
+                {
+
+                    returnDocument: "after",
+
+                    runValidators: true
+
+                }
+
+            ).select(trackingFields);
+
+            if (!order) {
+
+                fail(
+
+                    "Delivery unavailable or not assigned to you",
+
+                    409
+
+                );
+
+            }
+
+            res.set("Cache-Control", "no-store");
+
+            res.json(
+                safeTracking(order)
+            );
+
+        })
+
+    );
+
 
     /* =====================================
        CUSTOMER: PLACE ORDER
@@ -431,7 +1030,7 @@ export default function register(app) {
             const body = req.body || {};
 
 
-            /* REQUIRE CUSTOMER ACCOUNT */
+            /* CUSTOMER ACCOUNT REQUIRED */
 
             if (req.user.role !== "customer") {
 
@@ -440,22 +1039,27 @@ export default function register(app) {
             }
 
 
-            /* VALIDATE DELIVERY ADDRESS */
+            /* VALIDATE ADDRESS */
 
             if (
+
                 typeof body.address !== "string" ||
+
                 !body.address.trim() ||
+
                 body.address.length > 1000
+
             ) {
 
-                fail("Enter a complete delivery address");
+                fail("Enter a complete delivery address", 400);
 
             }
 
 
-            /* VALIDATE CONTACT NUMBER */
+            /* VALIDATE PHONE */
 
             const phone =
+
                 typeof body.phone === "string"
 
                     ? body.phone.replace(/[\s-]/g, "")
@@ -464,29 +1068,62 @@ export default function register(app) {
 
             if (!/^(09\d{9}|\+639\d{9})$/.test(phone)) {
 
-                fail("Enter a valid Philippine mobile number");
+                fail(
+
+                    "Enter a valid Philippine mobile number",
+
+                    400
+
+                );
 
             }
 
 
             /* VALIDATE DELIVERY AREA */
 
-            if (!mongoose.isValidObjectId(body.schedule)) {
+            if (!validId(body.schedule)) {
 
-                fail("Select a valid delivery area");
+                fail("Select a valid delivery area", 400);
 
             }
 
 
-            /* VALIDATE ORDER ITEMS */
+            /* VALIDATE CUSTOMER PIN */
+
+            const deliveryLocation =
+
+                body.deliveryLocation == null
+
+                    ? null
+
+                    : point(body.deliveryLocation);
 
             if (
-                !Array.isArray(body.items) ||
-                !body.items.length ||
-                body.items.length > 100
+
+                body.deliveryLocation != null &&
+
+                !validPoint(deliveryLocation)
+
             ) {
 
-                fail("Your shopping cart is empty or invalid");
+                fail("Invalid delivery location", 400);
+
+            }
+
+
+            /* VALIDATE SHOPPING CART */
+
+            if (
+
+                !Array.isArray(body.items) ||
+
+                !body.items.length ||
+
+                body.items.length > 100
+
+            ) {
+
+                fail("Your shopping cart is empty or invalid", 400);
 
             }
 
@@ -497,31 +1134,33 @@ export default function register(app) {
 
             for (const item of body.items) {
 
-                if (
-                    !item ||
-                    !mongoose.isValidObjectId(item.product)
-                ) {
+                if (!item || !validId(item.product)) {
 
-                    fail("Invalid product");
+                    fail("Invalid product", 400);
 
                 }
 
                 const quantity = Number(item.quantity);
 
                 if (
+
                     !Number.isFinite(quantity) ||
+
                     quantity <= 0 ||
+
                     quantity > 1000 ||
+
                     !Number.isInteger(quantity * 4)
+
                 ) {
 
-                    fail("Invalid product quantity");
+                    fail("Invalid product quantity", 400);
 
                 }
 
-                const id = String(
-                    item.product
-                ).toLowerCase();
+                const id = String(item.product)
+
+                    .toLowerCase();
 
                 const combinedQuantity =
 
@@ -531,7 +1170,7 @@ export default function register(app) {
 
                 if (combinedQuantity > 1000) {
 
-                    fail("Product quantity exceeds the limit");
+                    fail("Product quantity exceeds the limit", 400);
 
                 }
 
@@ -558,6 +1197,7 @@ export default function register(app) {
 
                 await session.withTransaction(async () => {
 
+
                     /* CHECK DELIVERY SCHEDULE */
 
                     const schedule = await Schedule.findOne({
@@ -571,24 +1211,31 @@ export default function register(app) {
                     if (!schedule) {
 
                         fail(
-                            "This delivery area is currently unavailable"
+
+                            "This delivery area is currently unavailable",
+
+                            400
+
                         );
 
                     }
 
 
-                    /* ORDER ITEMS */
+                    /* PREPARE ORDER ITEMS */
 
                     const items = [];
 
                     let totalCents = 0;
 
 
-                    /* CHECK PRODUCTS AND INVENTORY */
+                    /* CHECK PRODUCTS AND STOCK */
 
                     for (
+
                         const [productId, quantity]
+
                         of requestedProducts
+
                     ) {
 
                         const product = await Product.findOne({
@@ -601,7 +1248,7 @@ export default function register(app) {
 
                         if (!product) {
 
-                            fail("Product is unavailable");
+                            fail("Product is unavailable", 400);
 
                         }
 
@@ -609,16 +1256,27 @@ export default function register(app) {
                         /* VALIDATE SELLING UNIT */
 
                         const multiplier =
-                            product.unit === "kg" ? 4 : 1;
+
+                            product.unit === "kg"
+
+                                ? 4
+
+                                : 1;
 
                         if (
+
                             !Number.isInteger(
                                 quantity * multiplier
                             )
+
                         ) {
 
                             fail(
-                                `Invalid quantity for ${product.name}`
+
+                                `Invalid quantity for ${product.name}`,
+
+                                400
+
                             );
 
                         }
@@ -629,55 +1287,73 @@ export default function register(app) {
                         const price = Number(product.price);
 
                         if (
+
                             !Number.isFinite(price) ||
+
                             price <= 0
+
                         ) {
 
                             fail(
-                                `Invalid price for ${product.name}`
+
+                                `Invalid price for ${product.name}`,
+
+                                400
+
                             );
 
                         }
 
 
-/* =========================================
-   DEDUCT AVAILABLE STOCK
-========================================= */
+                        /* DEDUCT STOCK */
 
-const updatedProduct =
-    await Product.findOneAndUpdate(
+                        const updatedProduct =
 
-        {
-            _id: productId,
+                            await Product.findOneAndUpdate(
 
-            available: true,
+                                {
 
-            stock: {
-                $gte: quantity
-            }
-        },
+                                    _id: productId,
 
-        {
-            $inc: {
-                stock: -quantity
-            }
-        },
+                                    available: true,
 
-        {
-            session,
+                                    stock: {
+                                        $gte: quantity
+                                    }
 
-            returnDocument: "after"
-        }
+                                },
 
-    );
+                                {
 
-if (!updatedProduct) {
+                                    $inc: {
 
-    fail(
-        `Insufficient stock for ${product.name}`
-    );
+                                        stock: -quantity
 
-}
+                                    }
+
+                                },
+
+                                {
+
+                                    session,
+
+                                    returnDocument: "after"
+
+                                }
+
+                            );
+
+                        if (!updatedProduct) {
+
+                            fail(
+
+                                `Insufficient stock for ${product.name}`,
+
+                                409
+
+                            );
+
+                        }
 
 
                         /* SAVE PRODUCT SNAPSHOT */
@@ -696,9 +1372,6 @@ if (!updatedProduct) {
 
                         });
 
-
-                        /* CALCULATE ORDER TOTAL */
-
                         totalCents += Math.round(
 
                             price * quantity * 100
@@ -711,17 +1384,20 @@ if (!updatedProduct) {
                     /* VALIDATE FINAL TOTAL */
 
                     if (
+
                         !Number.isSafeInteger(totalCents) ||
+
                         totalCents <= 0
+
                     ) {
 
-                        fail("Invalid order total");
+                        fail("Invalid order total", 400);
 
                     }
 
 
                     /* =================================
-                       CREATE ORDER
+                       CREATE CUSTOMER ORDER
                     ================================= */
 
                     [order] = await Order.create(
@@ -735,11 +1411,13 @@ if (!updatedProduct) {
                             phone,
 
                             address: body.address.trim(),
-                            deliveryLocation: point(body.deliveryLocation),
+
+                            deliveryLocation,
 
                             location: schedule.name,
 
                             window:
+
                                 `${schedule.start} - ${schedule.end}`,
 
                             date: sunday(),
@@ -749,9 +1427,30 @@ if (!updatedProduct) {
                             total: totalCents / 100,
 
 
-                            /* DELIVERY INFORMATION */
+                            /* RIDER ASSIGNMENT */
+
+                            assignedRider: null,
+
+                            assignedBy: null,
+
+                            assignedAt: null,
+
+                            acceptedAt: null,
+
+
+                            /* DELIVERY TRACKING */
 
                             status: "Pending",
+
+                            trackingActive: false,
+
+                            riderLocation: null,
+
+                            estimatedArrivalAt: null,
+
+                            outForDeliveryAt: null,
+
+                            arrivedAt: null,
 
                             deliveredAt: null,
 
@@ -783,51 +1482,55 @@ if (!updatedProduct) {
                     );
 
 
-                    /* =================================
-                       SAVE CUSTOMER DELIVERY DETAILS
-                    ================================= */
+                    /* SAVE CUSTOMER DELIVERY INFORMATION */
 
-                    const savedCustomer = await User.updateOne(
+                    const savedCustomer =
 
-                        {
-                            _id: req.user.id,
+                        await User.updateOne(
 
-                            role: "customer"
-                        },
+                            {
 
-                        {
-                            $set: {
+                                _id: req.user.id,
 
-                                delivery: {
+                                role: "customer"
 
-                                    phone,
+                            },
 
-                                    address: body.address.trim(),
-                            deliveryLocation: point(body.deliveryLocation),
+                            {
 
-                                    schedule: schedule._id,
+                                $set: {
 
-                                    updatedAt: new Date()
+                                    delivery: {
+
+                                        phone,
+
+                                        address: body.address.trim(),
+
+                                        deliveryLocation,
+
+                                        schedule: schedule._id,
+
+                                        updatedAt: new Date()
+
+                                    }
 
                                 }
 
+                            },
+
+                            {
+
+                                session,
+
+                                runValidators: true
+
                             }
-                        },
 
-                        {
-                            session,
-
-                            runValidators: true
-                        }
-
-                    );
+                        );
 
                     if (savedCustomer.matchedCount !== 1) {
 
-                        fail(
-                            "Customer account not found",
-                            404
-                        );
+                        fail("Customer account not found", 404);
 
                     }
 
@@ -857,65 +1560,50 @@ if (!updatedProduct) {
             }
 
 
-            /* RETURN SUCCESSFUL ORDER */
+            /* =================================
+               NEW ORDER NOTIFICATION
+            ================================= */
 
-            /* =========================================
-   NEW ORDER NOTIFICATION
-========================================= */
+            const orderNumber = String(order._id)
 
-const orderNumber = String(order._id)
-    .slice(-8)
-    .toUpperCase();
+                .slice(-8)
 
-const orderMessage = [
+                .toUpperCase();
 
-    "Your order has been successfully placed.",
+            const orderMessage = [
 
-    `Order #${orderNumber}`,
+                "Your order has been successfully placed.",
 
-    `Total payment: ${money(order.total)}`,
+                `Order #${orderNumber}`,
 
-    `Delivery date: ${order.date}`,
+                `Total payment: ${money(order.total)}`,
 
-    `Delivery location: ${order.location}`,
+                `Delivery date: ${order.date}`,
 
-    `Delivery time: ${order.window}`,
+                `Delivery location: ${order.location}`,
 
-    "Please wait for the administrator to confirm your order."
+                `Delivery time: ${order.window}`,
 
-].join("\n\n");
+                "Please wait for the administrator to confirm your order."
 
-
-/* SEND PHONE AND EMAIL NOTIFICATIONS */
-
-await Promise.allSettled([
-
-    sendPushNotification(
-
-        order.user,
-
-        orderMessage
-
-    ),
-
-    sendEmail(
-
-        order.user,
-
-        `Order #${orderNumber} — Successfully placed`,
-
-        orderMessage,
-
-        "orderUpdates"
-
-    )
-
-]);
+            ].join("\n\n");
 
 
-/* RETURN SUCCESSFUL ORDER */
+            /* SEND EMAIL AND PUSH */
 
-res.status(201).json(order);
+            await notifyCustomer(
+
+                order,
+
+                "Successfully placed",
+
+                orderMessage,
+
+                "orderUpdates"
+
+            );
+
+            res.status(201).json(order);
 
         })
 
@@ -934,13 +1622,29 @@ res.status(201).json(order);
 
         wrap(async (req, res) => {
 
+            if (req.user.role !== "customer") {
+
+                fail("Customer account required", 403);
+
+            }
+
             const orders = await Order.find({
 
                 user: req.user.id
 
-            }).sort("-createdAt");
+            })
 
-            res.json(orders);
+                .sort("-createdAt")
+
+                .lean();
+
+            res.set("Cache-Control", "no-store");
+
+            res.json(
+
+                orders.map(safeTracking)
+
+            );
 
         })
 
@@ -963,7 +1667,25 @@ res.status(201).json(order);
 
             const orders = await Order.find()
 
+                .populate(
+
+                    "assignedRider",
+
+                    "name email riderDisabled"
+
+                )
+
+                .populate(
+
+                    "assignedBy",
+
+                    "name"
+
+                )
+
                 .sort("date location createdAt");
+
+            res.set("Cache-Control", "no-store");
 
             res.json(orders);
 
@@ -973,7 +1695,7 @@ res.status(201).json(order);
 
 
     /* =====================================
-       ADMIN: UPDATE DELIVERY STATUS
+       ADMIN OR RIDER: UPDATE DELIVERY STATUS
     ===================================== */
 
     app.patch(
@@ -982,7 +1704,7 @@ res.status(201).json(order);
 
         auth,
 
-        deliveryStaff,
+        adminOrRider,
 
         wrap(async (req, res) => {
 
@@ -990,14 +1712,7 @@ res.status(201).json(order);
 
             const status = body.status;
 
-
-            /* VALIDATE ORDER ID */
-
-            if (!mongoose.isValidObjectId(req.params.id)) {
-
-                fail("Invalid order ID", 400);
-
-            }
+            requireId(req.params.id);
 
 
             /* VALIDATE DELIVERY STATUS */
@@ -1008,36 +1723,73 @@ res.status(201).json(order);
 
             }
 
-
             let updatedOrder;
 
             let notificationMessage;
 
 
             /* =================================
-               UPDATE DELIVERY AND PAYMENT
+               DELIVERY AND PAYMENT TRANSACTION
             ================================= */
 
             await mongoose.connection.transaction(
 
                 async session => {
 
+
                     /* FIND CURRENT ORDER */
 
-                    const order = await Order.findById(
+                    const query = {
 
-                        req.params.id
+                        _id: req.params.id
 
-                    ).session(session);
+                    };
 
-                    if (!order) {
 
-                        fail("Order not found", 404);
+                    /* ASSIGNED RIDER ONLY */
+
+                    if (req.user.role === "rider") {
+
+                        if (!riderStatuses.includes(status)) {
+
+                            fail(
+
+                                "Only administrators can confirm or prepare orders",
+
+                                403
+
+                            );
+
+                        }
+
+                        query.assignedRider = req.user.id;
+
+                        query.acceptedAt = {
+
+                            $exists: true,
+
+                            $ne: null
+
+                        };
 
                     }
 
+                    const order = await Order.findOne(query)
 
-                    if (req.user.role === "rider" && (String(order.assignedRider) !== req.user.id || !order.acceptedAt || !["Out for delivery","On the way to your house","Arrived","Delivered"].includes(status))) fail("Assigned and accepted deliveries only",403);
+                        .session(session);
+
+                    if (!order) {
+
+                        fail(
+
+                            "Order not found or delivery not assigned and accepted",
+
+                            404
+
+                        );
+
+                    }
+
 
                     /* CHECK NEXT DELIVERY STATUS */
 
@@ -1050,30 +1802,81 @@ res.status(201).json(order);
                     const nextIndex = stages.indexOf(status);
 
                     if (
+
                         currentIndex < 0 ||
+
                         nextIndex !== currentIndex + 1
+
                     ) {
 
                         fail(
+
                             "Select the next delivery status",
+
                             409
+
                         );
 
                     }
-
-
-                    /* DEFAULT DELIVERY MESSAGE */
 
                     notificationMessage = messages[status];
 
 
                     /* =================================
-                       FINAL DELIVERY CONFIRMATION
+                       FINAL DELIVERY AND PAYMENT
                     ================================= */
 
                     if (status === "Delivered") {
 
-                        if (req.user.role === "rider" && body.paymentConfirmation === "credit" && !order.creditApproved) fail("Admin must approve credit",403);
+
+                        /* PROTECT CREDIT APPROVAL */
+
+                        if (req.user.role === "rider") {
+
+                            const confirmation =
+
+                                body.paymentConfirmation;
+
+                            if (
+
+                                confirmation === "credit" &&
+
+                                !order.creditApproved
+
+                            ) {
+
+                                fail(
+
+                                    "Administrator must approve credit payments",
+
+                                    403
+
+                                );
+
+                            }
+
+                            if (
+
+                                order.creditApproved &&
+
+                                order.paymentMethod === "credit" &&
+
+                                confirmation === "cod"
+
+                            ) {
+
+                                fail(
+
+                                    "Only the administrator can change approved credit terms",
+
+                                    403
+
+                                );
+
+                            }
+
+                        }
+
                         notificationMessage = confirmDelivery(
 
                             order,
@@ -1087,14 +1890,70 @@ res.status(201).json(order);
                     }
 
 
-                    /* UPDATE DELIVERY STATUS */
+                    /* =================================
+                       UPDATE DELIVERY STATUS
+                    ================================= */
 
                     order.status = status;
-                    if (status === "Out for delivery" && body.estimatedDeliveryMinutes != null) order.estimatedArrivalAt = eta(body.estimatedDeliveryMinutes);
-                    if (!activeStatuses.includes(status)) { order.trackingActive = false; order.riderLocation = undefined; order.estimatedArrivalAt = undefined; }
 
 
-                    /* SAVE DELIVERY AND PAYMENT TOGETHER */
+                    /* START DELIVERY */
+
+                    if (status === "Out for delivery") {
+
+                        order.outForDeliveryAt = new Date();
+
+                        if (body.estimatedDeliveryMinutes != null) {
+
+                            order.estimatedArrivalAt = eta(
+
+                                validateMinutes(
+
+                                    body.estimatedDeliveryMinutes
+
+                                )
+
+                            );
+
+                        }
+
+                    }
+
+
+                    /* ARRIVAL CONFIRMATION */
+
+                    if (status === "Arrived") {
+
+                        order.arrivedAt = new Date();
+
+                    }
+
+
+                    /* DELIVERY COMPLETED */
+
+                    if (status === "Delivered") {
+
+                        order.deliveredAt =
+
+                            order.deliveredAt || new Date();
+
+                    }
+
+
+                    /* STOP GPS AFTER ARRIVAL */
+
+                    if (!activeStatuses.includes(status)) {
+
+                        order.trackingActive = false;
+
+                        order.riderLocation = null;
+
+                        order.estimatedArrivalAt = null;
+
+                    }
+
+
+                    /* SAVE DELIVERY AND PAYMENT */
 
                     updatedOrder = await order.save({
 
@@ -1124,146 +1983,97 @@ res.status(201).json(order);
             );
 
 
-/* =================================
-   EMAIL NOTIFICATION SUBJECT
-================================= */
+            /* =================================
+               EMAIL NOTIFICATION SUBJECT
+            ================================= */
 
-let emailSubject = `Order update: ${status}`;
+            let emailSubject = `Order update: ${status}`;
 
-let emailCategory = "deliveryUpdates";
+            let emailCategory = "deliveryUpdates";
 
+            switch (status) {
 
-/* ORDER CONFIRMATION */
+                case "Confirmed":
 
-if (status === "Confirmed") {
+                    emailSubject =
+                        "Your order has been confirmed";
 
-    emailSubject = "Your order has been confirmed";
+                    emailCategory = "orderUpdates";
 
-    emailCategory = "orderUpdates";
+                    break;
 
-}
 
+                case "Preparing":
 
-/* PREPARING ORDER */
+                    emailSubject =
+                        "Your order is being prepared";
 
-else if (status === "Preparing") {
+                    emailCategory = "orderUpdates";
 
-    emailSubject = "Your order is being prepared";
+                    break;
 
-    emailCategory = "orderUpdates";
 
-}
+                case "Out for delivery":
 
+                    emailSubject =
+                        "Your order is out for delivery";
 
-/* OUT FOR DELIVERY */
+                    break;
 
-else if (status === "Out for delivery") {
 
-    emailSubject = "Your order is out for delivery";
+                case "On the way to your house":
 
-}
+                    emailSubject =
+                        "We are on the way to your house";
 
+                    break;
 
-/* ON THE WAY */
 
-else if (status === "On the way to your house") {
+                case "Arrived":
 
-    emailSubject = "We are on the way to your house";
+                    emailSubject =
+                        "Your order has arrived";
 
-}
+                    break;
 
 
-/* ARRIVED */
+                case "Delivered":
 
-else if (status === "Arrived") {
+                    emailSubject =
 
-    emailSubject = "Your order has arrived";
+                        updatedOrder.paymentStatus === "Paid"
 
-}
+                            ? "Order delivered — Fully paid"
 
+                            : "Order delivered — Payment pending";
 
-/* DELIVERED */
+                    break;
 
-else if (status === "Delivered") {
+            }
 
-    if (updatedOrder.paymentStatus === "Paid") {
 
-        emailSubject = "Order delivered — Fully paid";
+            /* SEND CUSTOMER NOTIFICATIONS */
 
-    } else {
+            await notifyCustomer(
 
-        emailSubject = "Order delivered — Payment pending";
+                updatedOrder,
 
-    }
+                emailSubject,
 
-}
-const orderNumber = String(updatedOrder._id)
-    .slice(-8)
-    .toUpperCase();
+                notificationMessage,
 
-emailSubject = `Order #${orderNumber} — ${emailSubject}`;
+                emailCategory
 
-/* =========================================
-   SEND IMMEDIATE NOTIFICATIONS
-========================================= */
+            );
 
-const startedAt = Date.now();
 
-const [emailResult, pushResult] =
-    await Promise.allSettled([
+            /* RETURN UPDATED ORDER */
 
-        /* SEND GMAIL NOTIFICATION */
+            res.json(
 
-        sendEmail(
+                safeTracking(updatedOrder)
 
-            updatedOrder.user,
-
-            emailSubject,
-
-            notificationMessage,
-
-            emailCategory
-
-        ),
-
-
-        /* SEND PHONE NOTIFICATION */
-
-        sendPushNotification(
-
-            updatedOrder.user,
-
-            notificationMessage
-
-        )
-
-    ]);
-
-
-/* =========================================
-   NOTIFICATION RESULTS
-========================================= */
-
-console.log("Notification results:", {
-
-    order: String(updatedOrder._id),
-
-    emailAccepted:
-        emailResult.status === "fulfilled" &&
-        emailResult.value === true,
-
-    pushTaskCompleted:
-        pushResult.status === "fulfilled",
-
-    duration: `${Date.now() - startedAt}ms`
-
-});
-
-/* =================================
-   RETURN UPDATED ORDER
-================================= */
-
-res.json(updatedOrder);
+            );
 
         })
 
